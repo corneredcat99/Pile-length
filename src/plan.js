@@ -114,7 +114,7 @@
     const pts = on.map(b => ({ b, x: x(n(b.e)), y: y(n(b.n)), name: idOf(b), at: order.findIndex(id => same(id, idOf(b))) }));
     const kids = [h('rect', { x: 0, y: 0, width: W, height: H, fill: '#fff' })];
     const line = order.map(id => pts.find(p => same(idOf(p.b), id))).filter(Boolean);
-    if (line.length > 1) kids.push(h('path', { d: line.map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(''), fill: 'none', stroke: '#1f5f8b', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
+    if (line.length > 1) kids.push(h('path', { d: line.map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(''), fill: 'none', stroke: '#2b3a8c', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
     const names = placeNames(pts);
     names.forEach((t, i) => { if (t.leader) kids.push(h('line', { x1: pts[i].x, y1: pts[i].y, x2: pts[i].x + t.dx, y2: pts[i].y + t.dy - 4, stroke: '#8b949c', 'stroke-width': 0.8 })); });
     pts.forEach((p, i) => {
@@ -122,12 +122,12 @@
       const act = e => { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); toggle(idOf(p.b)); }, set = p.at >= 0;
       kids.push(h('g', { class: 'pt', role: 'button', tabindex: 0, 'aria-pressed': set, 'aria-label': idOf(p.b) + (set ? ', number ' + (p.at + 1) + ' in the section' : ', not in the section'), onclick: act, onkeydown: act },
         h('title', {}, idOf(p.b) + ': E ' + n(p.b.e).toFixed(2) + ', N ' + n(p.b.n).toFixed(2)), h('circle', { cx: p.x, cy: p.y, r: 12, fill: 'transparent' }),
-        h('circle', { cx: p.x, cy: p.y, r: set ? 8 : 5, fill: set ? '#1f5f8b' : '#fff', stroke: '#1f5f8b', 'stroke-width': 1.5 }), set && h('text', { x: p.x, y: p.y + 3.5, 'text-anchor': 'middle', style: 'fill:#fff;font-size:10px;font-weight:600' }, p.at + 1),
-        h('text', { x: p.x + t.dx, y: p.y + t.dy, 'text-anchor': t.anchor, style: 'fill:#1b2126;stroke:#fff;stroke-width:3px;paint-order:stroke' }, idOf(p.b))));
+        h('circle', { cx: p.x, cy: p.y, r: set ? 8 : 5, fill: set ? '#2b3a8c' : '#fff', stroke: '#2b3a8c', 'stroke-width': 1.5 }), set && h('text', { x: p.x, y: p.y + 3.5, 'text-anchor': 'middle', style: 'fill:#fff;font-size:10px;font-weight:600' }, p.at + 1),
+        h('text', { x: p.x + t.dx, y: p.y + t.dy, 'text-anchor': t.anchor, style: 'fill:#1f2a30;stroke:#fff;stroke-width:3px;paint-order:stroke' }, idOf(p.b))));
     });
     const bar = nice(90 / k);
-    kids.push(h('path', { d: 'M' + (W - 28) + ' 52V20M' + (W - 34) + ' 30L' + (W - 28) + ' 18L' + (W - 22) + ' 30', fill: 'none', stroke: '#1b2126', 'stroke-width': 1.5 }), h('text', { x: W - 28, y: 66, 'text-anchor': 'middle' }, 'N'),
-      h('path', { d: 'M14 ' + (H - 20) + 'v6h' + (bar * k).toFixed(1) + 'v-6', fill: 'none', stroke: '#1b2126' }), h('text', { x: 22 + bar * k, y: H - 12 }, bar + ' m'));
+    kids.push(h('path', { d: 'M' + (W - 28) + ' 52V20M' + (W - 34) + ' 30L' + (W - 28) + ' 18L' + (W - 22) + ' 30', fill: 'none', stroke: '#1f2a30', 'stroke-width': 1.5 }), h('text', { x: W - 28, y: 66, 'text-anchor': 'middle' }, 'N'),
+      h('path', { d: 'M14 ' + (H - 20) + 'v6h' + (bar * k).toFixed(1) + 'v-6', fill: 'none', stroke: '#1f2a30' }), h('text', { x: 22 + bar * k, y: H - 12 }, bar + ' m'));
     return kids;
   }
   // Horizontal positions in pixels. To scale unless coordinates are missing or coincide.
@@ -150,7 +150,7 @@
   }
   function sectionSvg(P, rows) {
     const h = A.h, good = rows.filter(r => r.c); if (!good.length) return null;
-    const lay = layout(rows, settings(P).spacing), T = 72, H = 690, B = 80, CW = 34, NW = 50, INK = '#1f5f8b';
+    const lay = layout(rows, settings(P).spacing), T = 72, H = 690, B = 80, CW = 34, NW = 50, INK = '#2b3a8c';
     const hi = Math.max(...good.map(r => Math.max(r.c.gl, r.c.col === null ? -Infinity : r.c.col))), lo = Math.min(...good.map(r => Math.min(r.c.end, r.pile && !r.pile.bad ? r.pile.toe : Infinity)));
     let W = Math.max(Math.max(...lay.x) + 130, 900);
     const v = (H - T - B) / Math.max(hi - lo, 1), y = z => T + (hi - z) * v, kids = [h('rect', { x: 0, y: 0, width: W, height: H, fill: '#fff' })];
@@ -158,11 +158,11 @@
     kids.push(h('text', { x: 14, y: (T + H - B) / 2, transform: 'rotate(-90 14 ' + (T + H - B) / 2 + ')', 'text-anchor': 'middle' }, 'Reduced level (mSHD)'));
     rows.forEach((r, i) => {
       const X = lay.x[i], c = r.c, mid = (t, z, o) => h('text', Object.assign({ x: X, y: z, 'text-anchor': 'middle' }, o), t), NX = X + CW / 2 + 8;
-      kids.push(mid(idOf(r.b), 18, { style: 'fill:#1b2126;font-weight:600;font-size:12px' }), mid(isNum(r.at) && lay.k ? A.fix(r.at, 1) + ' m' : r.step && isNum(r.step) ? '+' + A.fix(r.step, 1) + ' m' : '', H - 52));
+      kids.push(mid(idOf(r.b), 18, { style: 'fill:#1f2a30;font-weight:600;font-size:12px' }), mid(isNum(r.at) && lay.k ? A.fix(r.at, 1) + ' m' : r.step && isNum(r.step) ? '+' + A.fix(r.step, 1) + ' m' : '', H - 52));
       if (!c) { kids.push(mid('Check log', T + 14, { style: 'fill:#b3261e' })); return; }
       kids.push(mid('GL ' + c.gl.toFixed(2), y(c.gl) - 18));
       const g = []; c.layers.forEach(l => { const q = g[g.length - 1]; if (q && q.grade === l.grade) q.base = l.base; else g.push(Object.assign({}, l)); });
-      g.forEach(q => { const a = y(q.top), z = y(q.base); kids.push(h('rect', { x: X - CW / 2, y: a, width: CW, height: Math.max(0.5, z - a), fill: A.strataColour(q.grade), stroke: '#8b949c', 'stroke-width': 0.6 }, h('title', {}, (q.grade || 'No grade') + ', RL ' + q.top.toFixed(2) + ' to ' + q.base.toFixed(2)))); if (z - a > 12) kids.push(mid(same(q.grade, PL.CORE_LOSS) ? 'loss' : q.grade, (a + z) / 2 + 4, { style: 'font-size:10px;fill:' + (/S\((III|II|I)\)/i.test(q.grade) ? '#fff' : '#1b2126') })); });
+      g.forEach(q => { const a = y(q.top), z = y(q.base); kids.push(h('rect', { x: X - CW / 2, y: a, width: CW, height: Math.max(0.5, z - a), fill: A.strataColour(q.grade), stroke: '#8b949c', 'stroke-width': 0.6 }, h('title', {}, (q.grade || 'No grade') + ', RL ' + q.top.toFixed(2) + ' to ' + q.base.toFixed(2)))); if (z - a > 12) kids.push(mid(same(q.grade, PL.CORE_LOSS) ? 'loss' : q.grade, (a + z) / 2 + 4, { style: 'font-size:10px;fill:' + (/S\((III|II|I)\)/i.test(q.grade) ? '#fff' : '#1f2a30') })); });
       // SPT graph: N across, level down.
       const spt = sptSteps(c.layers), nx = q => NX + q.v / 100 * NW, f1 = q => q.toFixed(1);
       if (spt.length) {
@@ -174,7 +174,7 @@
         let last = -99; spt.forEach(q => {
           const zz = (y(q.top) + y(q.base)) / 2, xx = nx(q);
           kids.push(h('g', {}, h('title', {}, 'N = ' + q.text + ', RL ' + q.top.toFixed(2) + ' to ' + q.base.toFixed(2)), q.over ? h('path', { d: 'M' + f1(xx - 3) + ' ' + f1(zz - 4) + 'l8 4l-8 4z', fill: INK }) : h('circle', { cx: xx, cy: zz, r: 3, fill: INK })));
-          if (zz - last > 11) { kids.push(h('text', { x: NX + NW + 9, y: zz + 4, style: 'fill:#1b2126' }, q.text)); last = zz; }
+          if (zz - last > 11) { kids.push(h('text', { x: NX + NW + 9, y: zz + 4, style: 'fill:#1f2a30' }, q.text)); last = zz; }
         });
       }
       kids.push(mid('End ' + c.depth.toFixed(2) + ' m', Math.max(y(c.end), r.pile && !r.pile.bad && r.pile.toe < c.end ? y(r.pile.toe) : 0) + 13));
@@ -183,17 +183,17 @@
       if (r.pile && r.pile.bad) kids.push(mid(r.pile.bad, 33, { style: 'fill:#b3261e' }));
       else if (r.pile) {
         const q = r.pile, a = y(q.col), t = y(q.toe), stop = y(Math.max(c.end, q.toe));
-        kids.push(h('rect', { x: PX - 4, y: a, width: 8, height: Math.max(0, stop - a), fill: '#5a646d' }, h('title', {}, 'Pile from COL ' + q.col.toFixed(2) + ' to toe ' + q.toe.toFixed(2))));
-        if (t > stop + 0.5) kids.push(h('rect', { x: PX - 4, y: stop, width: 8, height: t - stop, fill: '#fff', stroke: '#5a646d', 'stroke-dasharray': '3 2' }));
-        kids.push(h('text', { x: PX - 8, y: a + 9, 'text-anchor': 'end', style: 'fill:#1b2126;font-weight:600' }, settings(P).pile), h('text', { x: PX - 8, y: a + 21, 'text-anchor': 'end' }, 'COL ' + q.col.toFixed(1)));
-        kids.push(h('text', { x: PX - 8, y: t - 8, 'text-anchor': 'end', style: 'fill:#1b2126;font-weight:600' }, A.fix(q.L, 1) + ' m'), h('text', { x: PX - 8, y: t + 4, 'text-anchor': 'end' }, 'Toe ' + q.toe.toFixed(1)));
+        kids.push(h('rect', { x: PX - 4, y: a, width: 8, height: Math.max(0, stop - a), fill: '#56636a' }, h('title', {}, 'Pile from COL ' + q.col.toFixed(2) + ' to toe ' + q.toe.toFixed(2))));
+        if (t > stop + 0.5) kids.push(h('rect', { x: PX - 4, y: stop, width: 8, height: t - stop, fill: '#fff', stroke: '#56636a', 'stroke-dasharray': '3 2' }));
+        kids.push(h('text', { x: PX - 8, y: a + 9, 'text-anchor': 'end', style: 'fill:#1f2a30;font-weight:600' }, settings(P).pile), h('text', { x: PX - 8, y: a + 21, 'text-anchor': 'end' }, 'COL ' + q.col.toFixed(1)));
+        kids.push(h('text', { x: PX - 8, y: t - 8, 'text-anchor': 'end', style: 'fill:#1f2a30;font-weight:600' }, A.fix(q.L, 1) + ' m'), h('text', { x: PX - 8, y: t + 4, 'text-anchor': 'end' }, 'Toe ' + q.toe.toFixed(1)));
       }
     });
     const note = lay.k ? 'Horizontal distances to scale; levels drawn ' + (v / lay.k).toFixed(1) + ' times larger.' : 'Equal spacing, not to scale. Distances are between neighbouring boreholes.';
     let kx = 48; const ky = H - 30, item = (mark, w, t) => { kids.push(...mark(kx), h('text', { x: kx + w + 6, y: ky + 4 }, t)); kx += w + 6 + t.length * 5.6 + 18; };
     if (rows.some(r => r.pile && !r.pile.bad)) {
-      item(a => [h('rect', { x: a, y: ky - 7, width: 8, height: 14, fill: '#5a646d' })], 8, 'Bored pile, COL to toe');
-      if (rows.some(r => r.c && r.pile && !r.pile.bad && r.pile.toe < r.c.end - 1e-6)) item(a => [h('rect', { x: a, y: ky - 7, width: 8, height: 14, fill: '#fff', stroke: '#5a646d', 'stroke-dasharray': '3 2' })], 8, 'Pile in assumed ground below the log');
+      item(a => [h('rect', { x: a, y: ky - 7, width: 8, height: 14, fill: '#56636a' })], 8, 'Bored pile, COL to toe');
+      if (rows.some(r => r.c && r.pile && !r.pile.bad && r.pile.toe < r.c.end - 1e-6)) item(a => [h('rect', { x: a, y: ky - 7, width: 8, height: 14, fill: '#fff', stroke: '#56636a', 'stroke-dasharray': '3 2' })], 8, 'Pile in assumed ground below the log');
     }
     item(a => [h('line', { x1: a, x2: a + 16, y1: ky, y2: ky, stroke: INK, 'stroke-width': 1.4 }), h('circle', { cx: a + 8, cy: ky, r: 3, fill: INK })], 16, 'SPT N used for the layer');
     item(a => [h('path', { d: 'M' + a + ' ' + (ky - 4) + 'l8 4l-8 4z', fill: INK })], 8, 'N of 100 or more, part penetration, or R');
@@ -203,7 +203,7 @@
     return { svg: h('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, style: FONT, role: 'img', 'aria-label': 'Borehole section: ' + rows.map(r => idOf(r.b)).join(', ') }, kids), why: lay.why };
   }
   // A file that opens on its own needs the text colour that the page style sheet gives here.
-  function svgText(svg) { const c = svg.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.prepend(A.h('style', {}, 'text{fill:#5a646d}')); return new XMLSerializer().serializeToString(c).replace('<style xmlns="http://www.w3.org/1999/xhtml">', '<style>'); }
+  function svgText(svg) { const c = svg.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.prepend(A.h('style', {}, 'text{fill:#56636a}')); return new XMLSerializer().serializeToString(c).replace('<style xmlns="http://www.w3.org/1999/xhtml">', '<style>'); }
 
   function screen(helpers) {
     A = helpers; const h = A.h, P = A.project(), named = P.boreholes.filter(idOf), panel = (...k) => h('section', { class: 'panel' }, ...k);

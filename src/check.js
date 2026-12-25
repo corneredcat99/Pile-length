@@ -17,7 +17,7 @@
   // UR shown for a case: the one closest to, or furthest above, its own target.
   function governing(r) { const k = PL.CASES.filter(x => r.result.share[x.key] !== undefined).reduce((a, b) => r.result.share[b.key] > r.result.share[a.key] ? b : a); return { name: k.name, ur: r.result.util[k.key], target: A.project().targets[k.key] }; }
   const urText = v => v >= 1e5 ? 'no resistance' : v.toFixed(3);
-  const countText = list => { const r = list.filter(Boolean), n = s => r.filter(x => x.status === s).length; return r.length + ' case' + (r.length === 1 ? '' : 's') + ': ' + [['pass', 'pass'], ['target', 'above target UR'], ['fail', 'fail'], ['error', 'with input to correct']].filter(([s]) => n(s)).map(([s, t]) => n(s) + ' ' + t).join(', ') + '.'; };
+  const countText = list => { const r = list.filter(Boolean), n = s => r.filter(x => x.status === s).length; return r.length + ' case' + (r.length === 1 ? '' : 's') + (r.length ? ': ' : '') + [['pass', 'pass'], ['target', 'above target UR'], ['fail', 'fail'], ['error', 'with input to correct']].filter(([s]) => n(s)).map(([s, t]) => n(s) + ' ' + t).join(', ') + '.'; };
 
   // Pastes a block from Excel. A heading row is skipped and 5,850 is read as 5850.
   function place(P, shown, row, col, text) {

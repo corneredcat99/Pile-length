@@ -77,7 +77,7 @@
     const del = r => { P.rules.splice(P.rules.indexOf(r), 1); changed(); draw(); };
     return [
       live(() => box('err', PL.settingsProblems(P))),
-      h('div', { class: 'cols' },
+      h('div', { class: 'stack' },
         h('section', { class: 'panel' }, h('h2', {}, 'Project'),
           [['site', 'Site'], ['job', 'Job no.'], ['designer', 'Designer'], ['notes', 'Notes']].map(([k, l]) => h('label', { class: 'field wide' }, l, textIn(P.info, k, l)))),
         h('section', { class: 'panel' }, h('h2', {}, 'Target utilisation (UR)'), PL.CASES.map(c => field(c.name, numIn(P.targets, c.key, 'Target UR ' + c.name)))),
@@ -101,7 +101,7 @@
           P.nsf.type !== 'alpha' && [h('h3', {}, "Unit weights for sv'"),
             field('Water (kN/m3)', numIn(P.nsf, 'gammaW', 'Unit weight of water')), field('Other ground (kN/m3)', numIn(P.nsf, 'gammaDefault', 'Default unit weight')),
             Object.keys(P.nsf.gamma).map(g => field(g + ' (kN/m3)', numIn(P.nsf.gamma, g, 'Unit weight ' + g)))])),
-      h('section', { class: 'panel', style: 'margin-top:16px' }, h('h2', {}, 'Stress classes'),
+      h('section', { class: 'panel' }, h('h2', {}, 'Stress classes'),
         h('p', { class: 'muted' }, 'Values are selected and approved by the professional engineer. The app only applies them. STD is used when a pile ID has no class letter.'),
         h('div', { class: 'scroll' }, h('table', { class: 'edit' }, h('thead', {}, h('tr', {}, ['Class', 'Stress (MPa)', ''].map(x => h('th', {}, x)))),
           h('tbody', {}, P.classes.map((c, i) => h('tr', {}, h('td', {}, textIn(c, 'code', 'Class code')), h('td', {}, numIn(c, 'stress', 'Stress')), h('td', {}, h('button', { class: 'quiet', onclick: () => { P.classes.splice(i, 1); changed(); draw(); } }, 'Remove'))))))),
@@ -191,7 +191,7 @@
         live(() => { const w = PL.waterBelowHighest(b), top = PL.highestWater(b); return h('div', {}, w ? h('div', { class: 'box wrn' }, 'The highest recorded water level is ' + m2(w.v) + ' m below ground. It is recommended over ' + m2(PL.num(b.wt)) + ' m. ', h('button', { onclick: () => { b.wt = w.v; changed(); draw(); } }, 'Use highest level')) : null, top && b.layers.some(l => l.nsf) ? h('p', { class: 'msg muted' }, 'With NSF layers, a higher water level lowers the calculated NSF. Check a lower level too.') : null); }),
         h('p', { class: 'muted' }, 'Enter the depth at the base of each interval. You can paste a block copied from Excel into any cell; columns fill in the order shown.'),
         h('datalist', { id: 'grades' }, [...allGrades(), PL.CORE_LOSS].map(g => h('option', { value: g }))),
-        h('div', { class: 'scroll' }, h('table', { class: 'edit' }, h('thead', {}, h('tr', {}, ['', 'Base depth (m)', 'SPT N / R', 'Grade', 'Description', 'NSF', '', ''].map(x => h('th', {}, x)))),
+        h('div', { class: 'scroll' }, h('table', { class: 'edit layers' }, h('thead', {}, h('tr', {}, ['', 'Base depth (m)', 'SPT N / R', 'Grade', 'Description', 'NSF', '', ''].map(x => h('th', {}, x)))),
           h('tbody', {}, b.layers.map((l, i) => h('tr', {}, h('td', { class: 'muted num' }, i + 1), cell(l, 'depth', i, 0), cell(l, 'n', i, 1), cell(l, 'grade', i, 2), cell(l, 'desc', i, 3), h('td', {}, check(l, 'nsf', 'NSF')), h('td', {}, h('button', { class: 'quiet', 'aria-label': 'Remove layer ' + (i + 1), onclick: () => { b.layers.splice(i, 1); changed(); draw(); } }, 'Remove')), rowMsg[i]))))),
         h('button', { style: 'margin-top:8px', onclick: () => { b.layers.push(PL.newLayer()); changed(); draw(); const r = document.querySelectorAll('.bhl table.edit tbody tr'); r[r.length - 1].querySelector('input').focus(); } }, 'Add layer'),
         h('h3', {}, 'Ground below borehole termination'),
@@ -260,7 +260,7 @@
     return h('section', { class: 'panel' }, h('h2', {}, 'Pile types'),
       h('p', { class: 'muted' }, 'ID form: BP<diameter mm>[class letter][T][G<number>][-S]. T = tension pile, G = group, -S = no positive shaft friction above FEL. Example: BP1800AG1-S.'),
       h('p', { class: 'muted' }, 'Shaft factor reduces positive shaft friction, for example for group effect. It is entered by the engineer; 1.0 means no reduction.'),
-      h('div', { class: 'scroll' }, h('table', { class: 'edit' }, h('thead', {}, h('tr', {}, cols.map(x => h('th', {}, x)))), h('tbody', {}, P.piles.map(row)))),
+      h('div', { class: 'scroll' }, h('table', { class: 'edit piles' }, h('thead', {}, h('tr', {}, cols.map(x => h('th', {}, x)))), h('tbody', {}, P.piles.map(row)))),
       h('button', { style: 'margin-top:8px', class: P.piles.length ? '' : 'primary', onclick: () => { P.piles.push(PL.newPile()); changed(); draw(); } }, 'Add pile type'));
   }
 
@@ -304,24 +304,39 @@
   }
   function pileSub(p) { try { const r = PL.resolvePile(P, p); return h('div', { class: 'msg muted', style: 'font-weight:400' }, 'WL ' + kN(r.wl) + ' kN' + (P.showStress && r.stress !== null ? ', ' + r.stress + ' MPa' : '')); } catch (e) { return null; } }
 
+  // Beside the case detail: the governing UR, the outcome and every check in one list.
+  function checkSummary(c) {
+    const r = c.result, k = P.checks, s = r.socket, cases = PL.CASES.filter(x => r.share[x.key] !== undefined), top = cases.reduce((a, b) => r.share[b.key] > r.share[a.key] ? b : a);
+    const blocked = !PL.CASES.some(x => x.name === r.governing), pass = c.status === 'ok' || c.status === 'pass', tone = pass ? 'okt' : c.status === 'target' ? 'wrn' : 'err';
+    const row = (name, sub, value, good, governs) => h('li', { class: governs ? 'governs' : null }, h('div', {}, name, governs && h('span', { class: 'gov' }, 'Governs'), h('small', {}, sub)), h('strong', { class: good === null ? 'muted' : good ? 'okt' : 'err' }, value));
+    return h('aside', { class: 'summary', 'aria-label': 'Check summary' }, h('h3', {}, 'Check'),
+      h('div', { class: 'verdict-line' }, h('span', { class: 'huge ' + (blocked ? '' : tone) }, URtext(r.util[top.key])), h('div', {}, h('strong', { class: tone }, pass ? 'PASS' : c.status === 'target' ? 'ABOVE TARGET' : 'FAIL'), h('div', { class: 'msg muted' }, blocked ? 'Highest UR' : 'Governing UR'), h('div', { class: 'msg muted' }, top.name))),
+      blocked && h('p', { class: 'msg err' }, r.governing + ' not met.'),
+      h('ul', {}, cases.map(x => row(x.name, 'Target UR ' + P.targets[x.key], URtext(r.util[x.key]), r.share[x.key] <= 1 + 1e-6, r.governing === x.name)),
+        row('Rock socket', s.required === null ? 'No length required' : m2(s.length) + ' m, needs ' + m2(s.required) + ' m', s.status, s.required === null ? null : s.status === 'OK', r.governing === 'Rock socket'),
+        PL.num(k.minRock) > 0 && row('Rock penetration', m2(r.rock) + ' m, needs ' + m2(PL.num(k.minRock)) + ' m', r.rock + 1e-6 >= k.minRock ? 'OK' : 'Too short', r.rock + 1e-6 >= k.minRock, r.governing === 'Rock penetration'),
+        k.founding !== 'Any' && row('Founding grade', 'Toe in ' + r.toeLayer.grade + ', needs ' + k.founding, r.governing === 'Founding grade' ? 'Not met' : 'OK', r.governing !== 'Founding grade', r.governing === 'Founding grade')));
+  }
+
   function detail(c) {
     const r = c.result, p = c.pile, tile = (l, v) => h('div', {}, h('span', {}, l), h('strong', {}, v));
     const ok = b => b ? h('span', { style: 'color:var(--good)' }, 'Pass') : h('strong', { class: 'err' }, 'Fail');
     const s = r.socket;
     const th = a => h('thead', {}, h('tr', {}, a.map((x, i) => h('th', { class: i ? 'num' : '' }, x))));
-    return h('section', { class: 'panel', id: 'detail', style: 'scroll-margin-top:70px' }, h('h2', {}, c.bh + ' / ' + c.pileId),
+    return h('section', { class: 'panel', id: 'detail' }, h('h2', {}, c.bh + ' / ' + c.pileId),
       box('wrn', c.warnings), c.status === 'none' && box('err', [c.message + ' Values below are at the longest trial length.']),
       c.status === 'fail' && box('err', ['This length fails. Governing: ' + r.governing + '.']), c.status === 'target' && box('wrn', ['This length is above the target UR, but no UR exceeds 1.0. Governing: ' + r.governing + '.']),
       c.source === 'derived' && box('info', ['DA1-1 and DA1-2 compression are 1.4 and 1.12 x the working load, rounded down to 50 kN as in the design.']),
-      h('div', { class: 'tiles' }, tile('Length', fix(r.L, c.check ? 2 : 1) + ' m'), tile('COL', m2(c.col) + ' mSHD'), tile('Toe', m2(r.toe) + ' mSHD, ' + r.toeLayer.grade), tile('Governing', r.governing), c.check && tile('Shortest that works', c.required === null ? 'None found' : fix(c.required, 1) + ' m'), tile('Diameter', fix(p.diameter * 1000, 0) + ' mm'), p.fel !== null && tile('FEL', m2(p.fel) + ' mSHD'), p.shaftFactor !== 1 && tile('Shaft factor', p.shaftFactor), P.showStress && p.stress !== null && tile('Pile stress', p.stress + ' MPa')),
+      h('div', { class: 'case' }, checkSummary(c), h('div', {},
+      h('div', { class: 'tiles' }, tile('Length', fix(r.L, c.check ? 2 : 1) + ' m'), tile('COL', m2(c.col) + ' mSHD'), tile('Toe', m2(r.toe) + ' mSHD, ' + r.toeLayer.grade), c.check && tile('Shortest that works', c.required === null ? 'None found' : fix(c.required, 1) + ' m'), tile('Diameter', fix(p.diameter * 1000, 0) + ' mm'), p.fel !== null && tile('FEL', m2(p.fel) + ' mSHD'), p.shaftFactor !== 1 && tile('Shaft factor', p.shaftFactor), P.showStress && p.stress !== null && tile('Pile stress', p.stress + ' MPa')),
       h('div', { class: 'cols' },
         h('div', {}, h('h3', {}, 'Demand cases'), h('div', { class: 'scroll' }, h('table', {}, th(['Case', 'MF', 'Demand (kN)', 'Resistance (kN)', 'UR', 'Target', '']),
           h('tbody', {}, PL.CASES.filter(k => r.util[k.key] !== undefined).map(k => h('tr', {}, h('td', {}, k.name), h('td', { class: 'num' }, { c1: P.factors.mfC1, c2: P.factors.mfC2, t1: P.factors.mfT1, t2: P.factors.mfT2 }[k.key] || '-'), h('td', { class: 'num' }, kN(p[k.demand])), h('td', { class: 'num' }, kN(r.R[k.key])), h('td', { class: 'num' }, URtext(r.util[k.key])), h('td', { class: 'num' }, P.targets[k.key]), h('td', { class: 'num' }, ok(r.share[k.key] <= 1 + 1e-6)))))))),
         h('div', {}, h('h3', {}, 'Components'), h('table', {}, h('tbody', {},
           [['Shaft, Qs', kN(r.Qs) + ' kN'], ['Base, Qb', kN(r.Qb) + ' kN (qb ' + kN(r.qb) + ' kPa' + (r.baseLimit ? ' from ' + r.baseLimit.from : '') + ')'], ['NSF (mobilised, unfactored)', kN(r.NSF) + ' kN'], ['Perimeter / base area', fix(p.perimeter, 3) + ' m / ' + fix(p.area, 3) + ' m2'], ['Rock penetration', m2(r.rock) + ' m'], ['Rock socket', s.required === null ? s.status : m2(s.length) + ' m, needs ' + m2(s.required) + ' m: ' + s.status], c.previous && ['One step shorter (' + fix(c.previous.L, 1) + ' m)', 'fails: ' + c.previous.governing], c.other && [(c.check ? 'Shortest that works by ' : 'Length by ') + c.other.method + ' NSF stress method', c.other.L === null ? 'no solution' : fix(c.other.L, 1) + ' m']].filter(Boolean).map(x => h('tr', {}, h('td', {}, x[0]), h('td', { class: 'num' }, x[1]))))))),
-      c.trials.length > 0 && [h('h3', {}, 'Reached UR / target UR against pile length'), chart(c)],
-      h('h3', {}, 'Layers at this length'), h('div', { class: 'scroll' }, h('table', {}, th(['From RL', 'To RL', 'Grade', 'N', 'fs (kPa)', 'Length (m)', 'Counted for Qs (m)', 'Qs (kN)', "sv' (kPa)", P.nsf.type === 'alpha' ? 'cu (kPa)' : 'Beta', 'NSF (kPa)', 'NSF (kN)']),
-        h('tbody', {}, r.rows.map(x => { const l = x.layer, n = v => h('td', { class: 'num' }, v); return h('tr', { class: l.assumed ? 'assumed' : '' }, h('td', {}, m2(l.top)), n(m2(l.top - x.length)), n(l.grade + (l.assumed ? ' (assumed)' : '')), h('td', { class: 'num' }, l.nLogged + (l.capped ? ' (' + l.n + ' used)' : ''), l.changed && h('div', { class: 'msg wrn' }, [l.fsFrom && 'fs from ' + fromRow(l.fsFrom), l.qbFrom && 'qb from ' + fromRow(l.qbFrom)].filter(Boolean).join('; '))), n(l.nsf ? '-' : fix(l.fs, 1)), n(m2(x.length)), n(m2(x.eligible)), n(kN(x.qs)), n(l.nsf ? fix(l.sv, 1) : '-'), n(l.nsf ? String(l.nsfValue) : '-'), n(l.nsf ? fix(l.nsfUnit, 1) + (l.nsfAtMin ? ' (minimum)' : '') : '-'), n(l.nsf ? kN(x.nsf) : '-')); })))));
+      h('div', { class: c.trials.length > 0 ? 'pair' : '' }, c.trials.length > 0 && h('div', {}, h('h3', {}, 'Reached UR / target UR against pile length'), chart(c)),
+      h('div', {}, h('h3', {}, 'Layers at this length'), h('div', { class: 'scroll' }, h('table', {}, th(['From RL', 'To RL', 'Grade', 'N', 'fs (kPa)', 'Length (m)', 'Counted for Qs (m)', 'Qs (kN)', "sv' (kPa)", P.nsf.type === 'alpha' ? 'cu (kPa)' : 'Beta', 'NSF (kPa)', 'NSF (kN)']),
+        h('tbody', {}, r.rows.map(x => { const l = x.layer, n = v => h('td', { class: 'num' }, v); return h('tr', { class: l.assumed ? 'assumed' : '' }, h('td', {}, m2(l.top)), n(m2(l.top - x.length)), n(l.grade + (l.assumed ? ' (assumed)' : '')), h('td', { class: 'num' }, l.nLogged + (l.capped ? ' (' + l.n + ' used)' : ''), l.changed && h('div', { class: 'msg wrn' }, [l.fsFrom && 'fs from ' + fromRow(l.fsFrom), l.qbFrom && 'qb from ' + fromRow(l.qbFrom)].filter(Boolean).join('; '))), n(l.nsf ? '-' : fix(l.fs, 1)), n(m2(x.length)), n(m2(x.eligible)), n(kN(x.qs)), n(l.nsf ? fix(l.sv, 1) : '-'), n(l.nsf ? String(l.nsfValue) : '-'), n(l.nsf ? fix(l.nsfUnit, 1) + (l.nsfAtMin ? ' (minimum)' : '') : '-'), n(l.nsf ? kN(x.nsf) : '-')); })))))))));
   }
 
   // UR divided by its own target, so one limit line at 1.0 serves every case.
@@ -332,13 +347,13 @@
     const maxL = Math.max(T2[T2.length - 1].L, c.result.L), x = v => L + v / maxL * (W - L - R), y = v => T + (1 - Math.min(v, top) / top) * (H - T - B), kids = [];
     const logged = c.col - c.prof.termination;
     if (maxL > logged) kids.push(h('rect', { x: x(logged), y: T, width: x(maxL) - x(logged), height: H - T - B, fill: '#faf3e0' }), h('text', x(maxL) - x(logged) > 95 ? { x: x(logged) + 6, y: T + 14 } : { x: W - R - 4, y: T + 14, 'text-anchor': 'end' }, 'Assumed ground'));
-    [0, 0.5, 1, 1.5, 2, 2.5].forEach(v => { kids.push(h('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: v === 1 ? '#1b2126' : '#e9ecee', 'stroke-width': 1 }), h('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, v.toFixed(1))); });
+    [0, 0.5, 1, 1.5, 2, 2.5].forEach(v => { kids.push(h('line', { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: v === 1 ? '#1f2a30' : '#dce1df', 'stroke-width': 1 }), h('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, v.toFixed(1))); });
     kids.push(h('text', { x: W - R - 6, y: y(1) - 5, 'text-anchor': 'end' }, 'Limit'));
     const st = maxL > 40 ? 10 : 5; for (let v = 0; v <= maxL; v += st) kids.push(h('text', { x: x(v), y: H - B + 16, 'text-anchor': 'middle' }, v));
     kids.push(h('text', { x: (L + W - R) / 2, y: H - 6, 'text-anchor': 'middle' }, 'Pile length from COL (m)'), h('text', { transform: `translate(16 ${(T + H - B) / 2}) rotate(-90)`, 'text-anchor': 'middle' }, 'Reached UR / target UR'));
     keys.forEach(k => { let d = '', pen = false; T2.forEach((t, i) => { const v = t.share[k.key], q = T2[i - 1], qv = q && q.share[k.key], edge = () => x(t.L - (top - v) / (qv - v) * (t.L - q.L)).toFixed(1) + ' ' + y(top); if (v > top) { if (pen) d += 'L' + edge(); pen = false; return; } if (!pen && q) { d += 'M' + edge(); pen = true; } d += (pen ? 'L' : 'M') + x(t.L).toFixed(1) + ' ' + y(v).toFixed(1); pen = true; }); kids.push(h('path', { d: d || 'M0 0', fill: 'none', stroke: colour[k.key], 'stroke-width': 2, 'stroke-linejoin': 'round' })); });
-    if (c.status === 'ok' || c.check) kids.push(h('line', { x1: x(c.result.L), x2: x(c.result.L), y1: T, y2: H - B, stroke: '#1b2126', 'stroke-dasharray': '4 3' }), h('text', x(c.result.L) > W - R - 50 ? { x: x(c.result.L) - 5, y: T + 32, 'text-anchor': 'end' } : { x: x(c.result.L) + 5, y: H - B - 6 }, fix(c.result.L, c.check ? 2 : 1) + ' m'));
-    const cross = h('line', { y1: T, y2: H - B, stroke: '#5a646d', visibility: 'hidden' }), tip = h('div', { class: 'tip', hidden: true });
+    if (c.status === 'ok' || c.check) kids.push(h('line', { x1: x(c.result.L), x2: x(c.result.L), y1: T, y2: H - B, stroke: '#1f2a30', 'stroke-dasharray': '4 3' }), h('text', x(c.result.L) > W - R - 50 ? { x: x(c.result.L) - 5, y: T + 32, 'text-anchor': 'end' } : { x: x(c.result.L) + 5, y: H - B - 6 }, fix(c.result.L, c.check ? 2 : 1) + ' m'));
+    const cross = h('line', { y1: T, y2: H - B, stroke: '#56636a', visibility: 'hidden' }), tip = h('div', { class: 'tip', hidden: true });
     kids.push(cross);
     const svg = h('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Reached UR divided by target UR, against pile length from COL. The table above gives the values at the chosen length.' }, kids);
     const wrap = h('div', { class: 'chart' }, svg, tip);
@@ -446,6 +461,7 @@
           h('button', { onclick: async () => { if (await replaceOk('Import a workbook?', 'Choose a workbook')) pickFile('.xlsm,.xlsx', async f => { const r = await PLImport.importWorkbook(await f.arrayBuffer()); load(r.project, r.notes); tab = 'boreholes'; draw(); toast('Imported ' + r.project.boreholes.length + ' boreholes and ' + r.project.piles.length + ' pile types.'); }); } }, 'Import workbook'))),
       h('main', {}, notices.length ? h('div', { class: 'box info' }, h('strong', {}, 'Import notes'), h('ul', {}, notices.map(x => h('li', {}, x))), h('button', { class: 'quiet', onclick: () => { notices = []; draw(); } }, 'Dismiss')) : '',
         ...[{ project: projectScreen, logs: logScreen, boreholes: boreholeScreen, piles: pileScreen, results: resultsScreen, check: () => PLCheck.screen(checkKit), plan: planScreen }[tab]()].flat(9).filter(Boolean)));
+    document.documentElement.style.setProperty('--bar', document.querySelector('header.bar').offsetHeight + 'px');
     window.scrollTo(0, y);
   }
   try { const s = localStorage.getItem(STORE); if (s) P = normalise(JSON.parse(s)); } catch (e) { /* start empty */ }
