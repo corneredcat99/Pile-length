@@ -32,9 +32,6 @@ Use **Save** to keep a project file. The browser also keeps a backup of the last
 - Fill with no test gets N = 0. Rock S(III) or better with no test gets R. Set NSF layers yourself.
 - OCR can misread. Always compare scanned logs value by value.
 
-## S(VI) with high N
-S(VI) logged with N above its design parameters (50 or more by default) is calculated with N = 49. The logged N stays in the borehole, and each capped layer is listed in the report and CSV. Change or switch off the cap under **Project > Design parameter sets**. A row that covers the logged N is used instead of the cap.
-
 ## Design parameter sets
 **Project > Design parameter sets** holds fs, qb and rock settings by grade. **Save this set** writes the active set to its own file (`.params.json`). **Load a set** brings it into another project: it lists what will be added, changed or removed, and waits for your OK. A set with the same name is replaced; other sets, boreholes and piles stay. Loading also accepts a whole project file and takes only its sets. **Delete** beside a set's name removes it from this project after you confirm. If it was the active set, the first remaining set becomes active and lengths change with it. The last set cannot be deleted, and saved `.params.json` files are not affected.
 
