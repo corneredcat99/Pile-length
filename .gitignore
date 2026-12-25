@@ -1,0 +1,20 @@
+# Tests hold borehole data and results from real projects. They stay on the designer's PC.
+/tests/
+# Project files and logs
+*.pile.json
+*.params.json
+*.pdf
+*.xls*
+# Libraries: keep only the files build.ps1 embeds, and their licences
+/vendor/packages/**
+!/vendor/packages/**/
+!/vendor/packages/pdfjs-dist/package/legacy/build/pdf.min.mjs
+!/vendor/packages/pdfjs-dist/package/legacy/build/pdf.worker.min.mjs
+!/vendor/packages/pdfjs-dist/package/LICENSE
+!/vendor/packages/tesseract.js/package/dist/tesseract.esm.min.js
+!/vendor/packages/tesseract.js/package/dist/worker.min.js
+!/vendor/packages/tesseract.js/package/LICENSE.md
+!/vendor/packages/tesseract.js-core/package/tesseract-core-simd-lstm.wasm.js
+!/vendor/packages/tesseract.js-core/package/LICENSE
+!/vendor/packages/tesseract.js-data_eng/package/4.0.0_best_int/eng.traineddata.gz
+!/vendor/packages/tesseract.js-data_eng/package/package.json
