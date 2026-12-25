@@ -34,8 +34,17 @@ button.quiet { border-color: transparent; background: none; color: var(--ink-2);
 main { padding: 18px var(--side) 60px; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-bottom: 16px; }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 16px; align-items: start; } .cols .panel { margin: 0; }
-.stack { columns: 4 330px; column-gap: 16px; } .stack > .panel { break-inside: avoid; }
-@media (min-width: 1450px) { .stack { columns: 4; } .stack > .panel:nth-child(3), .stack > .panel:nth-child(5), .stack > .panel:nth-child(6) { break-before: column; } }
+/* Project page. Cards in a row share top and bottom edges; a card with a growing table stretches its row, never a gap in the next. */
+.board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } .board > .panel { margin: 0; min-width: 0; } .board > .full { grid-column: 1 / -1; } .board .field { grid-template-columns: 1fr 134px; }
+.info, .parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 32px; } .info label { font-size: 12.5px; color: var(--ink-2); } .parts h3 { margin-top: 4px; }
+@media (min-width: 700px) { .board, .info, .parts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .factors-card, .nsf-card, .classes-card { grid-column: span 2; } }
+@media (min-width: 1000px) { .board, .parts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .info { grid-template-columns: repeat(4, minmax(0, 1fr)); } .factors-card, .nsf-card { grid-column: span 3; } .classes-card { grid-column: auto; } }
+@media (min-width: 1450px) { .board { grid-template-columns: repeat(4, minmax(0, 1fr)); } .factors-card { grid-column: span 2; } }
+table.edit.wide, table.factors { width: 100%; } table.factors th:not(:first-child) { width: 18%; } table.sets th:first-child { width: 15%; } .factors span { padding-right: 8px; } .factors-card p { margin: 8px 0 0; }
+@media (min-width: 1000px) { .halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; } } .halves .field { max-width: 460px; } th.mid { text-align: center; }
+/* The list arrow sits at the left, so typed values stay in line with the other numbers */
+input.num[list] { position: relative; } input.num[list]::-webkit-calendar-picker-indicator { position: absolute; left: 2px; top: 0; height: 100%; }
+.field.tick input { justify-self: end; margin: 7px 0; }
 .field { display: grid; grid-template-columns: 1fr 130px; gap: 10px; align-items: center; margin-bottom: 6px; } .field.wide { grid-template-columns: 110px 1fr; }
 input, select, textarea { font: inherit; width: 100%; border: 1px solid var(--line); border-radius: 5px; padding: 4px 7px; background: #fff; color: var(--ink); min-width: 0; }
 input[type=checkbox] { width: 16px; height: 16px; accent-color: var(--accent); margin: 0; }
@@ -2490,80 +2499,82 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
 
   // ---------- project settings ----------
   const MF = [1.0, 1.2, 1.35, 1.4, 1.55];
-  function mfInput(k, label) {
-    return field(label, input(P.factors, k, { list: 'mf-list', inputmode: 'decimal', class: 'num' }));
+  // One row per demand case: its target UR and the factors that apply to it.
+  function factorTable() {
+    const f = P.factors, rows = { c1: ['mfC1', 'gb1', 'gs1'], c2: ['mfC2', 'gb2', 'gs2'], shaft: [null, null, 'fsShaft'], t1: ['mfT1', null, 'gt1'], t2: ['mfT2', null, 'gt2'] }, names = ['Model factor', 'Base resistance factor', 'Shaft resistance factor'];
+    return h('div', { class: 'scroll' }, h('table', { class: 'edit factors' }, h('thead', {}, h('tr', {}, h('th', {}, 'Demand case'), ['Target UR', ...names].map(x => h('th', { class: 'num' }, x)))),
+      h('tbody', {}, PL.CASES.map(c => h('tr', {}, h('td', {}, c.name), h('td', {}, numIn(P.targets, c.key, 'Target UR ' + c.name)),
+        rows[c.key].map((k, i) => h('td', { class: 'num' }, !k ? h('span', { class: 'muted', title: 'Does not apply' }, '\u2013') : input(f, k, Object.assign({ inputmode: 'decimal', class: 'num', 'aria-label': names[i] + ' ' + c.name }, i ? {} : { list: 'mf-list' })))))))),
+      h('datalist', { id: 'mf-list' }, MF.map(x => h('option', { value: x }))));
   }
   // Method choice and its values by soil.
   function nsfMethod() {
-    const s = P.nsf, alpha = s.type === 'alpha', key = alpha ? 'cu' : 'beta', name = alpha ? 'cu (kPa)' : 'Beta';
-    return [
+    const f = P.factors, s = P.nsf, alpha = s.type === 'alpha', key = alpha ? 'cu' : 'beta', name = alpha ? 'cu (kPa)' : 'Beta';
+    return h('div', { class: 'parts' }, h('div', {}, h('h3', {}, 'Method and factors'),
       field('NSF method', select(s, 'type', [['beta', 'Beta method'], ['alpha', 'Alpha method']], 'NSF method', draw)),
       h('p', { class: 'muted msg' }, alpha ? 'Total stress: fs = Alpha x cu. Use the final cu after consolidation, not the value straight from the site investigation.' : "Effective stress: fs = Beta x sv', with sv' the average effective vertical stress in the layer."),
       alpha && field('Alpha', numIn(s, 'alpha', 'Alpha')),
+      !alpha && [field('Minimum fs (kPa)', numIn(s, 'min', 'Minimum NSF')), field("How sv' is found", select(s, 'method', [['corrected', 'Corrected'], ['workbook', 'Workbook']], 'Effective stress method'))],
+      field('Mobilisation factor', numIn(f, 'nsfMob', 'Mobilisation factor')), field('Load factor DA1-1', numIn(f, 'nsf1', 'NSF load factor DA1-1')), field('Load factor DA1-2', numIn(f, 'nsf2', 'NSF load factor DA1-2'))),
+      h('div', {}, h('h3', {}, 'Values by soil'),
       !alpha && live(() => s.oneBeta !== undefined && s.soils.every(r => PL.num(r.beta) === PL.num(s.oneBeta)) ? h('div', { class: 'box info' }, 'This project was saved with one Beta, ' + s.oneBeta + ', for all soils. It is kept so that lengths do not change on opening. Use reference values, or edit the table, to give Beta by soil.') : null),
       h('table', { class: 'edit', style: 'width:100%;margin-bottom:8px' }, h('thead', {}, h('tr', {}, h('th', {}, 'Soil grades'), h('th', { class: 'num', style: 'width:92px' }, name), h('th', {}))),
         h('tbody', {}, s.soils.map((r, i) => h('tr', {}, h('td', {}, textIn(r, 'grades', 'NSF soil grades, row ' + (i + 1))), h('td', {}, input(r, key, { inputmode: 'decimal', class: 'num', 'aria-label': name + ' for ' + (r.grades || 'row ' + (i + 1)) })), h('td', {}, h('button', { class: 'quiet', 'aria-label': 'Remove ' + (r.grades || 'row ' + (i + 1)), onclick: () => { s.soils.splice(i, 1); changed(); draw(); } }, 'Remove')))))),
-      h('div', { class: 'toolbar' }, h('button', { onclick: () => { s.soils.push({ grades: '', beta: '', cu: '' }); changed(); draw(); } }, 'Add soil'),
+      h('div', { class: 'toolbar', style: 'margin:0' }, h('button', { onclick: () => { s.soils.push({ grades: '', beta: '', cu: '' }); changed(); draw(); } }, 'Add soil'),
         !alpha && h('button', { title: 'Fill 0.35, F1 0.35, F2 0.25, M (Marine Clay) 0.22', onclick: () => { PL.useReferenceBeta(P); changed(); draw(); toast('Reference Beta values set.'); } }, 'Use reference values')),
-      live(() => { const o = PL.nsfMissing(P), add = o.some(g => !s.soils.some(r => PL.gradesOf(r).some(x => x.toUpperCase() === g.toUpperCase()))); return o.length ? h('div', { class: 'box err' }, 'NSF layers in ' + o.join(', ') + ' have no ' + (alpha ? 'cu' : 'Beta') + '. Piles there get no length until you enter it. ', add && h('button', { onclick: () => { PL.addNsfSoils(P); changed(); draw(); } }, 'Add to table')) : null; }),
-      !alpha && [field('Minimum fs (kPa)', numIn(s, 'min', 'Minimum NSF')), field("How sv' is found", select(s, 'method', [['corrected', 'Corrected'], ['workbook', 'Workbook']], 'Effective stress method'))]
-    ];
+      live(() => { const o = PL.nsfMissing(P), add = o.some(g => !s.soils.some(r => PL.gradesOf(r).some(x => x.toUpperCase() === g.toUpperCase()))); return o.length ? h('div', { class: 'box err' }, 'NSF layers in ' + o.join(', ') + ' have no ' + (alpha ? 'cu' : 'Beta') + '. Piles there get no length until you enter it. ', add && h('button', { onclick: () => { PL.addNsfSoils(P); changed(); draw(); } }, 'Add to table')) : null; })),
+      !alpha && h('div', {}, h('h3', {}, 'Unit weights'),
+        field('Water (kN/m3)', numIn(s, 'gammaW', 'Unit weight of water')), field('Other ground (kN/m3)', numIn(s, 'gammaDefault', 'Default unit weight')),
+        Object.keys(s.gamma).map(g => field(g + ' (kN/m3)', numIn(s.gamma, g, 'Unit weight ' + g)))));
   }
   function nsfText() {
     const s = P.nsf, alpha = s.type === 'alpha', key = alpha ? 'cu' : 'beta', list = s.soils.filter(r => PL.gradesOf(r).length && !PL.isBlank(r[key])).map(r => r.grades + ' ' + r[key]).join('; ') || 'none entered';
     return alpha ? 'NSF: Alpha method, Alpha ' + s.alpha + ', cu in kPa: ' + list + '.' : 'NSF: Beta method, Beta: ' + list + '. Minimum ' + (PL.isBlank(s.min) ? 0 : s.min) + " kPa. sv' method: " + s.method + '.';
   }
   function projectScreen() {
-    const f = P.factors, sets = [...new Set(P.rules.map(r => r.set))];
+    const sets = [...new Set(P.rules.map(r => r.set))];
     const list = P.rules.filter(r => r.set === P.activeSet);
     const del = r => { P.rules.splice(P.rules.indexOf(r), 1); changed(); draw(); };
     return [
       live(() => box('err', PL.settingsProblems(P))),
-      h('div', { class: 'stack' },
-        h('section', { class: 'panel' }, h('h2', {}, 'Project'),
-          [['site', 'Site'], ['job', 'Job no.'], ['designer', 'Designer'], ['notes', 'Notes']].map(([k, l]) => h('label', { class: 'field wide' }, l, textIn(P.info, k, l)))),
-        h('section', { class: 'panel' }, h('h2', {}, 'Target utilisation (UR)'), PL.CASES.map(c => field(c.name, numIn(P.targets, c.key, 'Target UR ' + c.name)))),
-        h('section', { class: 'panel' }, h('h2', {}, 'Model factor (MF)'), h('p', { class: 'muted' }, 'Pick from the list or type a value.'),
-          mfInput('mfC1', 'Compression DA1-1'), mfInput('mfC2', 'Compression DA1-2'), mfInput('mfT1', 'Tension DA1-1'), mfInput('mfT2', 'Tension DA1-2'),
-          h('datalist', { id: 'mf-list' }, MF.map(x => h('option', { value: x })))),
-        h('section', { class: 'panel' }, h('h2', {}, 'Resistance factors'),
-          [['gb1', 'DA1-1 base'], ['gs1', 'DA1-1 shaft'], ['gt1', 'DA1-1 shaft in tension'], ['gb2', 'DA1-2 base'], ['gs2', 'DA1-2 shaft'], ['gt2', 'DA1-2 shaft in tension'], ['fsShaft', 'Shaft-only factor']].map(([k, l]) => field(l, numIn(f, k, l)))),
-        h('section', { class: 'panel' }, h('h2', {}, 'Search and toe checks'),
+      h('div', { class: 'board' },
+        h('section', { class: 'panel full' }, h('h2', {}, 'Project'),
+          h('div', { class: 'info' }, [['site', 'Site'], ['job', 'Job no.'], ['designer', 'Designer'], ['notes', 'Notes']].map(([k, l]) => h('label', {}, l, textIn(P.info, k, l))))),
+        h('section', { class: 'panel factors-card' }, h('h2', {}, 'Target UR and factors'), factorTable(),
+          h('p', { class: 'muted msg' }, 'Model factor: pick from the list or type a value.')),
+        h('section', { class: 'panel' }, h('h2', {}, 'Length search'),
           field('Length step (m)', numIn(P.search, 'step', 'Length step')), field('Minimum length (m)', numIn(P.search, 'min', 'Minimum length')),
-          field('Search below termination (m, max 40)', numIn(P.search, 'extra', 'Search below termination')), field('Significant layer: thicker than (m)', numIn(P.search, 'significant', 'Significant layer thickness')),
           field('Limit on total length (m, optional)', numIn(P.search, 'maxTotal', 'Limit on total length')),
-          h('label', { class: 'check' }, check(P.checks, 'socketOn', 'Rock socket check'), 'Check rock socket when the toe is in rock'),
-          field('Minimum socket, also needed for a rock\'s own base value (x diameter)', numIn(P.checks, 'socketMult', 'Minimum socket')),
+          field('Search below termination (m, max 40)', numIn(P.search, 'extra', 'Search below termination')), field('Significant layer: thicker than (m)', numIn(P.search, 'significant', 'Significant layer thickness'))),
+        h('section', { class: 'panel' }, h('h2', {}, 'Toe checks'),
+          h('label', { class: 'field tick' }, h('span', {}, 'Check rock socket when the toe is in rock'), check(P.checks, 'socketOn', 'Rock socket check')),
+          field('Minimum socket (x diameter)', numIn(P.checks, 'socketMult', 'Minimum socket')),
           field('Rock grades that count', select(P.checks, 'rockGrade', ['All competent', ...rockGrades()], 'Rock grades that count')),
           field('Minimum rock penetration (m)', numIn(P.checks, 'minRock', 'Minimum rock penetration')),
-          field('Founding grade', select(P.checks, 'founding', ['Any', ...allGrades()], 'Founding grade'))),
-        h('section', { class: 'panel' }, h('h2', {}, 'Negative skin friction (NSF)'),
-          nsfMethod(),
-          field('Mobilisation factor', numIn(f, 'nsfMob', 'Mobilisation factor')), field('Load factor DA1-1', numIn(f, 'nsf1', 'NSF load factor DA1-1')), field('Load factor DA1-2', numIn(f, 'nsf2', 'NSF load factor DA1-2')),
-          P.nsf.type !== 'alpha' && [h('h3', {}, "Unit weights for sv'"),
-            field('Water (kN/m3)', numIn(P.nsf, 'gammaW', 'Unit weight of water')), field('Other ground (kN/m3)', numIn(P.nsf, 'gammaDefault', 'Default unit weight')),
-            Object.keys(P.nsf.gamma).map(g => field(g + ' (kN/m3)', numIn(P.nsf.gamma, g, 'Unit weight ' + g)))])),
-      h('section', { class: 'panel' }, h('h2', {}, 'Stress classes'),
+          field('Founding grade', select(P.checks, 'founding', ['Any', ...allGrades()], 'Founding grade')),
+          h('p', { class: 'muted msg' }, "A rock's own base value also needs the minimum socket.")),
+      h('section', { class: 'panel classes-card' }, h('h2', {}, 'Stress classes'),
         h('p', { class: 'muted' }, 'Values are selected and approved by the professional engineer. The app only applies them. STD is used when a pile ID has no class letter.'),
-        h('div', { class: 'scroll' }, h('table', { class: 'edit' }, h('thead', {}, h('tr', {}, ['Class', 'Stress (MPa)', ''].map(x => h('th', {}, x)))),
+        h('div', { class: 'scroll' }, h('table', { class: 'edit wide' }, h('thead', {}, h('tr', {}, ['Class', 'Stress (MPa)', ''].map(x => h('th', { class: x.includes('MPa') ? 'num' : '' }, x)))),
           h('tbody', {}, P.classes.map((c, i) => h('tr', {}, h('td', {}, textIn(c, 'code', 'Class code')), h('td', {}, numIn(c, 'stress', 'Stress')), h('td', {}, h('button', { class: 'quiet', onclick: () => { P.classes.splice(i, 1); changed(); draw(); } }, 'Remove'))))))),
         h('button', { style: 'margin-top:8px', onclick: () => { P.classes.push({ code: '', stress: '' }); draw(); } }, 'Add class')),
-      h('section', { class: 'panel' }, h('h2', {}, 'Design parameter sets'),
-        h('div', { class: 'toolbar' }, h('label', {}, 'Active set ', select(P, 'activeSet', sets, 'Active set', draw)),
+      h('section', { class: 'panel nsf-card' }, h('h2', {}, 'Negative skin friction (NSF)'), nsfMethod()),
+      h('section', { class: 'panel full' }, h('h2', {}, 'Design parameter sets'),
+        h('div', { class: 'halves' }, h('div', {}, h('div', { class: 'toolbar' }, h('label', { class: 'inline' }, 'Active set', select(P, 'activeSet', sets, 'Active set', draw)),
           h('button', { onclick: () => { let n = sets.length + 1; while (sets.includes('Set ' + n)) n++; const name = 'Set ' + n; P.rules.push(...list.map(r => Object.assign({}, r, { set: name }))); P.activeSet = name; changed(); draw(); } }, 'Copy to a new set'),
           h('button', { onclick: () => { const bad = PL.ruleProblems(P); if (bad.length) { toast('Not saved. ' + bad[0]); return; } download(P.activeSet.replace(/[^\w.-]+/g, '_') + '.params.json', JSON.stringify(PL.designSetFile(P), null, 1), 'application/json'); toast(P.activeSet + ' saved to your downloads folder.'); } }, 'Save this set'),
           h('button', { onclick: () => pickFile('.json', async x => loadSets(await x.text())) }, 'Load a set')),
         h('div', { class: 'toolbar', style: 'gap:6px 18px' }, h('span', { class: 'muted' }, 'Sets in this project:'), PL.setNames(P).map((s, i, all) => h('span', {}, h('strong', {}, s), s.toUpperCase() === P.activeSet.toUpperCase() ? ' (active)' : '',
           h('button', { class: 'quiet', disabled: all.length < 2, title: all.length < 2 ? 'A project needs at least one set' : '', 'aria-label': 'Delete ' + s, onclick: () => deleteSet(s) }, 'Delete')))),
-        h('p', { class: 'muted' }, 'Save a set to reuse it in another project. Only the table below is saved. Loading also accepts a project file and takes only its sets.'),
-        h('label', { class: 'check' }, check(P.cap, 'on', 'Cap N in S(VI)', draw), 'Where S(VI) is logged with N above its design parameters, calculate with a capped N. The logged N is kept and reported.'),
+        h('p', { class: 'muted' }, 'Save a set to reuse it in another project. Only the table below is saved. Loading also accepts a project file and takes only its sets.')),
+        h('div', {}, h('label', { class: 'check' }, check(P.cap, 'on', 'Cap N in S(VI)', draw), 'Where S(VI) is logged with N above its design parameters, calculate with a capped N. The logged N is kept and reported.'),
         P.cap.on && field('N used for those S(VI) layers', numIn(P.cap, 'n', 'Capped N for S(VI)')),
-        h('p', { class: 'muted' }, 'fs and qb: SPT = coefficient x N up to the limit; Fixed = the limit value. N minimum is included, N maximum is not. Separate several grades with commas.'),
-        h('div', { class: 'scroll' }, h('table', { class: 'edit' }, h('thead', {}, h('tr', {}, ['Grades', 'N min', 'N max', 'Material', 'Competent rock', 'Shaft', 'Coeff.', 'fs limit (kPa)', 'Base', 'Coeff.', 'qb limit (kPa)', 'R reference N', ''].map(x => h('th', {}, x)))),
+        h('p', { class: 'muted' }, 'fs and qb: SPT = coefficient x N up to the limit; Fixed = the limit value. N minimum is included, N maximum is not. Separate several grades with commas.'))),
+        h('div', { class: 'scroll' }, h('table', { class: 'edit wide sets' }, h('thead', {}, h('tr', {}, ['Grades', 'N min', 'N max', 'Material', 'Competent rock', 'Shaft', 'Coeff.', 'fs limit (kPa)', 'Base', 'Coeff.', 'qb limit (kPa)', 'R reference N', ''].map(x => h('th', { class: /^(N m|Coeff|fs|qb|R ref)/.test(x) ? 'num' : /^Comp/.test(x) ? 'mid' : '' }, x)))),
           h('tbody', {}, list.map(r => h('tr', {}, h('td', {}, textIn(r, 'grades', 'Grades')), h('td', {}, numIn(r, 'nMin', 'N min')), h('td', {}, numIn(r, 'nMax', 'N max')), h('td', {}, select(r, 'material', ['Fill', 'Soil', 'Rock'], 'Material')), h('td', {}, check(r, 'competent', 'Competent rock')),
             h('td', {}, select(r, 'sm', ['SPT', 'Fixed', 'None'], 'Shaft method')), h('td', {}, numIn(r, 'sc', 'Shaft coefficient')), h('td', {}, numIn(r, 'sl', 'fs limit')), h('td', {}, select(r, 'bm', ['SPT', 'Fixed', 'None'], 'Base method')), h('td', {}, numIn(r, 'bc', 'Base coefficient')), h('td', {}, numIn(r, 'bl', 'qb limit')), h('td', {}, numIn(r, 'rN', 'R reference N')),
             h('td', {}, h('button', { class: 'quiet', onclick: () => del(r) }, 'Remove'))))))),
-        h('button', { style: 'margin-top:8px', onclick: () => { P.rules.push({ set: P.activeSet, grades: '', nMin: '', nMax: '', material: 'Soil', competent: false, sm: 'SPT', sc: '', sl: '', bm: 'None', bc: 0, bl: 0, rN: '' }); draw(); } }, 'Add row'))
+        h('button', { style: 'margin-top:8px', onclick: () => { P.rules.push({ set: P.activeSet, grades: '', nMin: '', nMax: '', material: 'Soil', competent: false, sm: 'SPT', sc: '', sl: '', bm: 'None', bc: 0, bl: 0, rN: '' }); draw(); } }, 'Add row')))
     ];
   }
 
