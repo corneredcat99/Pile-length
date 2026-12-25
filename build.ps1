@@ -28,6 +28,9 @@ foreach ($k in $libs.Keys) {
 }
 $page = $page.Replace('<!--VENDOR-->', $sb.ToString())
 if ($ExtraScript) { $page = $page.Replace('</body>', "<script>`n" + [IO.File]::ReadAllText($ExtraScript) + "</script>`n</body>") }
-if (-not $OutFile) { $d = Join-Path $here 'dist'; [void][IO.Directory]::CreateDirectory($d); $OutFile = Join-Path $d 'PileLength.html' }
+$main = -not $OutFile
+if ($main) { $d = Join-Path $here 'dist'; [void][IO.Directory]::CreateDirectory($d); $OutFile = Join-Path $d 'PileLength.html' }
 [IO.File]::WriteAllText($OutFile, $page, (New-Object Text.UTF8Encoding $false))
+# The same file as index.html, so the web link opens the app without /dist/ in the address
+if ($main) { [IO.File]::Copy($OutFile, (Join-Path $here 'index.html'), $true) }
 "Built $(Split-Path -Leaf $OutFile), $([Math]::Round((Get-Item $OutFile).Length / 1MB, 1)) MB"

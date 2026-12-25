@@ -1,6 +1,8 @@
 # Pile Length
 
-`dist/PileLength.html` is the app. Open it in Edge or Chrome; it works offline and sends nothing out.
+Open the app: https://corneredcat99.github.io/Pile-length/
+
+To use it offline, download `dist/PileLength.html` and open it in Edge or Chrome. The app sends nothing out.
 
 ## Use
 1. **Project:** check the design parameter set, model factors, target UR and stress classes.
@@ -95,7 +97,7 @@ The base of the interval is worked out from the base and thickness printed for t
 - Group reduction from the piling plan.
 
 ## Development
-- Edit files in `src`, then run `build.ps1`.
+- Edit files in `src`, then run `build.ps1`. It writes `dist/PileLength.html` and the same file as `index.html` for the web link.
 - Tests: run `tests/make-reference.ps1` once, then `tests/serve.ps1`, and open `http://localhost:8317/tests/test.html`.
 - The `tests` folder holds data from real projects, so it is kept on the designer's PC and is not in the repository. Do not share it.
 - OCR accuracy: `tests/reader.html?part=1&of=1&every=6&dpi=200&deg=0.5&rough=30` compares OCR of simulated scans with the PDF text. Results appear in the page title.
