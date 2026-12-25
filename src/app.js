@@ -40,6 +40,8 @@
   const check = (o, k, label, after) => h('input', { type: 'checkbox', checked: !!o[k], 'aria-label': label, onchange: e => { o[k] = e.target.checked; changed(); if (after) after(); } });
   const field = (label, control) => h('label', { class: 'field' }, h('span', {}, label), control);
   const live = fn => { const e = h('div'); const f = () => e.replaceChildren(...[fn()].flat(9).filter(Boolean)); refreshers.push(f); f(); return e; };
+  // As live, but the content is replaced only when it differs, so a click right after typing is not lost.
+  const steady = fn => { const e = h('div'); const f = () => { const n = h('div', {}, fn()); if (n.innerHTML !== e.innerHTML) e.replaceChildren(...n.childNodes); }; refreshers.push(f); f(); return e; };
   const box = (kind, items) => items.length ? h('div', { class: 'box ' + kind }, items.length === 1 ? items[0] : h('ul', {}, items.map(x => h('li', {}, x)))) : null;
   const allGrades = () => [...new Set(PL.activeRules(P).flatMap(PL.gradesOf))];
   const rockGrades = () => [...new Set(PL.activeRules(P).filter(r => r.competent).flatMap(PL.gradesOf))];
@@ -166,7 +168,7 @@
     // Buttons stay in place while their text updates, so a click right after typing is not lost.
     const listBox = P.boreholes.map((x, i) => {
       const name = h('span'), flag = h('span', { class: 'msg err' });
-      const f = () => { name.textContent = x.id || 'New borehole'; flag.textContent = PL.boreholeProblems(P, x).ok ? '' : ' - check'; };
+      const f = () => { const ok = PL.boreholeProblems(P, x).ok, n = ok ? undecided(x) : 0; name.textContent = x.id || 'New borehole'; flag.className = 'msg ' + (ok ? 'wrn' : 'err'); flag.textContent = ok ? (n ? ' - ' + n + ' to decide' : '') : ' - check'; };
       refreshers.push(f); f();
       return h('button', { 'aria-current': i === bhAt, onclick: () => { bhAt = i; draw(); } }, name, flag);
     });
@@ -180,9 +182,10 @@
     const head = (k, l, t) => h('label', {}, l, t ? textIn(b, k, l) : numIn(b, k, l));
     return h('div', { class: 'bhl' },
       h('section', { class: 'panel list' }, h('h2', {}, 'Boreholes'), listBox, h('button', { onclick: add, style: 'border-color:var(--line);text-align:center' }, 'Add borehole')),
-      h('section', { class: 'panel' },
+      h('div', {}, h('section', { class: 'panel' },
         h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0' }, live(() => b.id || 'New borehole')), h('button', { class: 'quiet', style: 'margin-left:auto', onclick: async () => { if (await PLAsk.ask({ title: 'Delete borehole ' + (b.id || '') + '?', text: 'Its levels and layers are removed from the project. This cannot be undone.', ok: 'Delete borehole', danger: true })) { P.boreholes.splice(bhAt, 1); changed(); draw(); } } }, 'Delete borehole')),
         live(() => box('err', PL.boreholeProblems(P, b).head)),
+        steady(() => { const n = undecided(b); return n > 0 && h('div', { class: 'box wrn' }, n + (n > 1 ? ' sandwiched layers are' : ' sandwiched layer is') + ' not decided yet. ', h('button', { onclick: toSandwich }, 'Go to sandwiched layers')); }),
         h('div', { class: 'heads' }, head('id', 'Borehole ID', 1), head('gl', 'Ground RL (mSHD)'), head('cut', 'Default COL RL (mSHD)'), head('wt', 'Water depth below GL (m)'), head('start', 'Log start depth (m)'), head('e', 'Easting'), head('n', 'Northing')),
         h('label', { class: 'field wide' }, 'All water depths', input(b, 'wts', { 'data-text': '1', 'aria-label': 'All recorded water depths (m)', placeholder: 'Every recorded depth in m, separated by commas' })),
         live(() => { const w = PL.waterBelowHighest(b), top = PL.highestWater(b); return h('div', {}, w ? h('div', { class: 'box wrn' }, 'The highest recorded water level is ' + m2(w.v) + ' m below ground. It is recommended over ' + m2(PL.num(b.wt)) + ' m. ', h('button', { onclick: () => { b.wt = w.v; changed(); draw(); } }, 'Use highest level')) : null, top && b.layers.some(l => l.nsf) ? h('p', { class: 'msg muted' }, 'With NSF layers, a higher water level lowers the calculated NSF. Check a lower level too.') : null); }),
@@ -195,10 +198,12 @@
         live(() => { try { const x = PL.extension(P, b); return h('p', {}, x.extra ? 'Assumed for ' + x.extra + ' m: ' + x.grade + ', N = ' + x.n + '. ' + x.source + '.' : x.note); } catch (e) { return h('p', { class: 'err' }, e.message); } }),
         h('label', { class: 'check' }, check(b.ext, 'override', 'Set assumed ground', draw), 'Set the assumed ground myself'),
         b.ext.override && h('div', { class: 'heads' }, h('label', {}, 'Grade', select(b.ext, 'grade', allGrades(), 'Assumed grade')), h('label', {}, 'SPT N / R', numIn(b.ext, 'n', 'Assumed N')))),
-      h('section', { class: 'panel' }, live(() => strataPlot(b)), h('p', { class: 'msg muted' }, 'Red bar: NSF layer.')));
+        h('div', { id: 'sandwiched' }, steady(() => sandwichPart(b)))),
+      h('section', { class: 'panel' }, live(() => strataPlot(b, PL.sandwiches(P, b).list)), h('p', { class: 'msg muted' }, 'Orange bar: sandwiched layer. Red bar: NSF layer.')));
   }
 
-  // ---------- sandwiched layers ----------
+  // ---------- sandwiched layers (on the Boreholes page) ----------
+  const toSandwich = () => window.scrollTo(0, window.scrollY + $('sandwiched').getBoundingClientRect().top - document.querySelector('header.bar').offsetHeight - 16);
   const undecided = b => PL.sandwiches(P, b).list.filter(s => !s.choice).length;
   function lengthWith(b, s, choice, pile) {
     const c = PL.runCase(P, Object.assign({}, b, { sandwich: Object.assign({}, b.sandwich, { [s.key]: choice }) }), pile);
@@ -206,19 +211,17 @@
   }
   const lengthText = v => v === null ? 'Check input' : typeof v === 'number' ? fix(v, 1) + ' m' : v;
   const fromRow = r => r.grade + ', N ' + r.n + (r.capped ? ' (' + r.used + ' used)' : '');
-  function sandwichScreen() {
-    if (!P.boreholes.length) return h('section', { class: 'panel' }, h('h2', {}, 'Sandwiched layers'), h('p', {}, 'Add boreholes first. Better layers between weaker soils are then listed here.'));
-    bhAt = Math.min(bhAt, P.boreholes.length - 1);
-    const b = P.boreholes[bhAt], S = PL.sandwiches(P, b), okLog = PL.boreholeProblems(P, b).ok, piles = P.piles.filter(p => p.use);
+  function sandwichPart(b) {
+    const S = PL.sandwiches(P, b), okLog = PL.boreholeProblems(P, b).ok, piles = P.piles.filter(p => p.use);
     b.sandwich = b.sandwich || {};
-    const set = (list, v) => { list.forEach(s => { b.sandwich[s.key] = v; }); changed(); draw(); };
+    const set = (list, v) => { list.forEach(s => { b.sandwich[s.key] = v; }); changed(); };
     const card = s => {
       const td = v => h('td', { class: 'num' }, v), line = (name, top, base, n, fs, qb, strong) => h('tr', strong ? { style: 'font-weight:600' } : {}, h('td', {}, name), td(m2(top) + ' to ' + m2(base)), h('td', {}, n), td(fs), td(qb));
       const own = S.rows.slice(s.from, s.to + 1), span = k => { const v = own.map(r => r[k]), a = Math.min(...v), z = Math.max(...v); return a === z ? fix(a, 0) : fix(a, 0) + ' to ' + fix(z, 0); };
       const A = S.rows[s.above], B = S.rows[s.below], w = s.weak;
       const opt = (v, t, sub) => h('label', { class: 'check', style: 'align-items:start' }, h('input', { type: 'radio', name: 'sw' + s.from, checked: s.choice === v, style: 'width:16px;height:16px;margin:2px 0 0;flex:none', onchange: () => set([s], v) }), h('span', {}, t, h('span', { class: 'msg muted', style: 'display:block' }, sub)));
       const lengths = okLog && piles.map(p => ({ p, a: lengthWith(b, s, 'keep', p), z: lengthWith(b, s, 'weak', p) }));
-      return h('section', { class: 'panel' },
+      return h('section', { class: 'panel', 'data-key': s.key + ' ' + s.choice },
         h('div', { class: 'toolbar', style: 'margin-bottom:4px' }, h('h2', { style: 'margin:0' }, m2(s.top) + ' to ' + m2(s.base) + ' m: ' + s.grade + ', ' + m2(s.thickness) + ' m thick'), !s.choice && h('span', { class: 'tag' }, 'Not decided')),
         h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['', 'Depth (m)', 'Grade and N', 'fs (kPa)', 'qb (kPa)'].map((x, i) => h('th', { class: i === 1 || i > 2 ? 'num' : '' }, x)))), h('tbody', {},
           line('Weaker soil above', A.top, A.base, fromRow(A), fix(A.fs, 0), fix(A.qb, 0)),
@@ -228,16 +231,13 @@
           opt('keep', 'Keep as logged', 'Uses the logged grade and N.'),
           opt('weak', 'Use the surrounding soil', 'fs up to ' + fix(w.fs, 0) + ' kPa from ' + fromRow(S.rows[w.fsRow]) + '; qb up to ' + fix(w.qb, 0) + ' kPa from ' + fromRow(S.rows[w.qbRow]) + '.' + (own.some(r => r.rule.material === 'Rock') ? ' No longer counts as rock.' : ''))),
         lengths && lengths.length ? h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['Pile type', 'Length as logged', 'With surrounding soil', 'Change'].map((x, i) => h('th', { class: i ? 'num' : '' }, x)))), h('tbody', {}, lengths.map(x => h('tr', {}, h('td', {}, x.p.id), td(lengthText(x.a)), td(lengthText(x.z)), td(typeof x.a === 'number' && typeof x.z === 'number' ? (Math.abs(x.z - x.a) < 1e-6 ? 'none' : (x.z > x.a ? '+' : '') + fix(x.z - x.a, 1) + ' m') : '-'))))))
-          : h('p', { class: 'muted' }, okLog ? 'Add pile types to see the effect on length.' : 'Complete this borehole to see the effect on length.'));
+          : h('p', { class: 'muted' }, okLog ? 'Add pile types to see the effect on length.' : 'Correct the errors above to see the effect on length.'));
     };
-    return h('div', { class: 'bhl' },
-      h('section', { class: 'panel list' }, h('h2', {}, 'Boreholes'), P.boreholes.map((x, i) => { const n = undecided(x), t = PL.sandwiches(P, x).list.length; return h('button', { 'aria-current': i === bhAt, onclick: () => { bhAt = i; draw(); } }, x.id || 'New borehole', h('span', { class: 'msg ' + (n ? 'wrn' : 'muted') }, n ? ' - ' + n + ' to decide' : t ? ' - decided' : ' - none')); })),
-      h('div', {}, h('section', { class: 'panel' }, h('h2', {}, 'Sandwiched layers in ' + (b.id || 'new borehole')),
+    return [h('section', { class: 'panel' }, h('h2', {}, 'Sandwiched layers'),
         h('p', { class: 'muted' }, 'A better layer with weaker soil above and below. Weak lenses are not listed because they are always calculated as logged. Undecided layers are calculated as logged and marked in the results.'),
-        !okLog && box('err', ['This borehole has input errors. Correct them on the Boreholes screen.']),
+        !okLog && h('p', {}, 'This borehole has input errors. Correct them above first.'),
         S.list.length ? h('div', { class: 'toolbar', style: 'margin:0' }, h('button', { onclick: () => set(S.list, 'keep') }, 'Keep all as logged'), h('button', { onclick: () => set(S.list, 'weak') }, 'Use surrounding soil for all'), h('span', { class: 'msg muted' }, 'Applies to this borehole only. Each length table assumes the other layers stay as now chosen.')) : okLog && h('p', {}, 'No sandwiched layers found.')),
-        S.list.map(card)),
-      h('section', { class: 'panel' }, strataPlot(b, S.list), h('p', { class: 'msg muted' }, 'Orange bar: sandwiched layer. Red bar: NSF layer.')));
+      S.list.map(card)];
   }
   function sandwichNotes() {
     const part = { weak: [], keep: [], '': [] };
@@ -290,7 +290,7 @@
     if (picked) R.rows.forEach(r => r.cells.forEach((c, i) => { if (c.bh === picked.bh && R.piles[i].id === picked.pile) sel = c; }));
     return [
       box('err', PL.settingsProblems(P)),
-      R.rows.some(r => r.cells.some(c => c.undecided)) && h('div', { class: 'box wrn' }, 'Some lengths depend on sandwiched layers that are not decided yet. ', h('button', { onclick: () => { bhAt = R.rows.findIndex(r => r.cells.some(c => c.undecided)); tab = 'sandwich'; draw(); window.scrollTo(0, 0); } }, 'Decide now')),
+      R.rows.some(r => r.cells.some(c => c.undecided)) && h('div', { class: 'box wrn' }, 'Some lengths depend on sandwiched layers that are not decided yet. ', h('button', { onclick: () => { bhAt = R.rows.findIndex(r => r.cells.some(c => c.undecided)); tab = 'boreholes'; draw(); toSandwich(); } }, 'Decide now')),
       h('section', { class: 'panel' },
         h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0' }, 'Shortest pile length'),
           h('label', { style: 'display:flex;gap:7px;align-items:center;margin-left:auto' }, check(P, 'showStress', 'Show stress values', draw), 'Show stress values in results and reports'),
@@ -437,7 +437,7 @@
   const checkKit = { h, fix, box, textIn, numIn, changed, toast, download, fileName, basis, toCsv, detail, draw: () => draw(), watch: f => refreshers.push(f), project: () => P, go: t => { tab = t; draw(); window.scrollTo(0, 0); } };
   function draw() {
     const y = window.scrollY; refreshers = [];
-    const nav = [['project', 'Project'], ['logs', 'Log reader'], ['plan', 'BH Plan'], ['boreholes', 'Boreholes'], ['sandwich', 'Sandwiched layers'], ['piles', 'Pile types'], ['results', 'Results'], ['check', 'Length check']];
+    const nav = [['project', 'Project'], ['logs', 'Log reader'], ['plan', 'BH Plan'], ['boreholes', 'Boreholes'], ['piles', 'Pile types'], ['results', 'Results'], ['check', 'Length check']];
     $('app').replaceChildren(
       h('header', { class: 'bar' }, h('h1', {}, 'Pile Length'), h('nav', {}, nav.map(([k, l]) => h('button', { 'aria-current': tab === k ? 'page' : null, onclick: () => { tab = k; draw(); window.scrollTo(0, 0); } }, l))),
         h('div', { class: 'actions' }, h('button', { onclick: async () => { if (await replaceOk('Start a new project?', 'Start new project')) { load(PL.newProject()); tab = 'project'; draw(); } } }, 'New'),
@@ -445,7 +445,7 @@
           h('button', { onclick: () => { download(fileName('.pile.json'), JSON.stringify(P, null, 1), 'application/json'); toast('Project file saved to your downloads folder.'); } }, 'Save'),
           h('button', { onclick: async () => { if (await replaceOk('Import a workbook?', 'Choose a workbook')) pickFile('.xlsm,.xlsx', async f => { const r = await PLImport.importWorkbook(await f.arrayBuffer()); load(r.project, r.notes); tab = 'boreholes'; draw(); toast('Imported ' + r.project.boreholes.length + ' boreholes and ' + r.project.piles.length + ' pile types.'); }); } }, 'Import workbook'))),
       h('main', {}, notices.length ? h('div', { class: 'box info' }, h('strong', {}, 'Import notes'), h('ul', {}, notices.map(x => h('li', {}, x))), h('button', { class: 'quiet', onclick: () => { notices = []; draw(); } }, 'Dismiss')) : '',
-        ...[{ project: projectScreen, logs: logScreen, boreholes: boreholeScreen, sandwich: sandwichScreen, piles: pileScreen, results: resultsScreen, check: () => PLCheck.screen(checkKit), plan: planScreen }[tab]()].flat(9).filter(Boolean)));
+        ...[{ project: projectScreen, logs: logScreen, boreholes: boreholeScreen, piles: pileScreen, results: resultsScreen, check: () => PLCheck.screen(checkKit), plan: planScreen }[tab]()].flat(9).filter(Boolean)));
     window.scrollTo(0, y);
   }
   try { const s = localStorage.getItem(STORE); if (s) P = normalise(JSON.parse(s)); } catch (e) { /* start empty */ }

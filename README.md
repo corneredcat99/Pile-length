@@ -53,7 +53,7 @@ Tick the NSF layers on each borehole, then choose the method under **Project > N
 Where a log has several water readings, the highest level is used and recommended. You can choose another reading, or type one; the results then list the difference. All readings stay with the borehole. Water level only affects NSF by the Beta method in this app, and a higher level gives a lower NSF, so check a lower level too where there are NSF layers.
 
 ## Sandwiched layers
-The **Sandwiched layers** screen lists every better layer with weaker soil above and below it. For each one, choose *Keep as logged* or *Use the surrounding soil*, and compare the pile lengths.
+**Sandwiched layers** on the Boreholes page, below the layer table, lists every better layer with weaker soil above and below it. The list updates as the log is edited, and the borehole list shows how many are still to decide. For each one, choose *Keep as logged* or *Use the surrounding soil*, and compare the pile lengths.
 
 - Surrounding soil: the layer takes the grade and N of the logged intervals next to it. The lower fs and the lower qb are used separately, and rock no longer counts as rock.
 - Neighbouring intervals under one row of the design parameter set count as one layer, compared by average fs and qb.
