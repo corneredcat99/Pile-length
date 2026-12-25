@@ -18,6 +18,13 @@
     kids.flat(9).forEach(c => { if (c !== null && c !== undefined && c !== false) e.append(c.nodeType ? c : String(c)); });
     return e;
   }
+  // Typesets variables in wording written by the app: Beta becomes β, fs becomes f with a subscript s. {γ|Rd} gives any other symbol.
+  // Not for text the user typed, nor for CSV, where cells stay plain.
+  const SYMBOLS = { "sv'": ['σ′', 'v'], Beta: ['β'], Alpha: ['α'], fs: ['f', 's'], qb: ['q', 'b'], Qs: ['Q', 's'], Qb: ['Q', 'b'], cu: ['c', 'u'], Rc: ['R', 'c'], Rt: ['R', 't'], MF: ['γ', 'Rd'] };
+  const T = t => typeof t !== 'string' ? t : t.split(/(sv'|\b(?:Beta|Alpha|fs|qb|Qs|Qb|cu|Rc|Rt|MF)\b|\{[^{}|]+\|[^{}]*\}|kN\/m3|\bm2\b| x (?=\S)|\(x )/).map(x => {
+    const own = /^\{(.+)\|(.*)\}$/.exec(x), v = own ? [own[1], own[2]] : Object.prototype.hasOwnProperty.call(SYMBOLS, x) ? SYMBOLS[x] : null;
+    return v ? h('span', { class: 'sym' }, v[0], v[1] && h('sub', {}, v[1])) : { 'kN/m3': 'kN/m³', m2: 'm²', ' x ': ' × ', '(x ': '(×\u00a0' }[x] || x;
+  });
   const fix = (x, d) => Number(x).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
   const kN = x => fix(x, 0), m2 = x => fix(x, 2);
   const URtext = x => x >= 1e5 ? 'no resistance' : fix(x, 3);
@@ -38,43 +45,41 @@
     return h('select', { 'aria-label': label, onchange: e => { o[k] = e.target.value; changed(); if (after) after(); } }, list.map(x => h('option', { value: x[0], selected: String(x[0]) === String(o[k]) }, x[1])));
   }
   const check = (o, k, label, after) => h('input', { type: 'checkbox', checked: !!o[k], 'aria-label': label, onchange: e => { o[k] = e.target.checked; changed(); if (after) after(); } });
-  const field = (label, control) => h('label', { class: 'field' }, h('span', {}, label), control);
+  const field = (label, control) => h('label', { class: 'field' }, h('span', {}, T(label)), control);
   const live = fn => { const e = h('div'); const f = () => e.replaceChildren(...[fn()].flat(9).filter(Boolean)); refreshers.push(f); f(); return e; };
   // As live, but the content is replaced only when it differs, so a click right after typing is not lost.
   const steady = fn => { const e = h('div'); const f = () => { const n = h('div', {}, fn()); if (n.innerHTML !== e.innerHTML) e.replaceChildren(...n.childNodes); }; refreshers.push(f); f(); return e; };
-  const box = (kind, items) => items.length ? h('div', { class: 'box ' + kind }, items.length === 1 ? items[0] : h('ul', {}, items.map(x => h('li', {}, x)))) : null;
+  const box = (kind, items) => items.length ? h('div', { class: 'box ' + kind }, items.length === 1 ? T(items[0]) : h('ul', {}, items.map(x => h('li', {}, T(x))))) : null;
   const allGrades = () => [...new Set(PL.activeRules(P).flatMap(PL.gradesOf))];
   const rockGrades = () => [...new Set(PL.activeRules(P).filter(r => r.competent).flatMap(PL.gradesOf))];
 
   // ---------- project settings ----------
-  const MF = [1.0, 1.2, 1.35, 1.4, 1.55];
   // One row per demand case: its target UR and the factors that apply to it.
   function factorTable() {
     const f = P.factors, rows = { c1: ['mfC1', 'gb1', 'gs1'], c2: ['mfC2', 'gb2', 'gs2'], shaft: [null, null, 'fsShaft'], t1: ['mfT1', null, 'gt1'], t2: ['mfT2', null, 'gt2'] }, names = ['Model factor', 'Base resistance factor', 'Shaft resistance factor'];
-    return h('div', { class: 'scroll' }, h('table', { class: 'edit factors' }, h('thead', {}, h('tr', {}, h('th', {}, 'Demand case'), ['Target UR', ...names].map(x => h('th', { class: 'num' }, x)))),
+    return h('div', { class: 'scroll' }, h('table', { class: 'edit factors' }, h('thead', {}, h('tr', {}, h('th', {}, 'Demand case'), ['Target UR', 'Model factor MF', 'Base resistance factor {γ|b}', 'Shaft resistance factor {γ|s}'].map(x => h('th', { class: 'num' }, T(x))))),
       h('tbody', {}, PL.CASES.map(c => h('tr', {}, h('td', {}, c.name), h('td', {}, numIn(P.targets, c.key, 'Target UR ' + c.name)),
-        rows[c.key].map((k, i) => h('td', { class: 'num' }, !k ? h('span', { class: 'muted', title: 'Does not apply' }, '\u2013') : input(f, k, Object.assign({ inputmode: 'decimal', class: 'num', 'aria-label': names[i] + ' ' + c.name }, i ? {} : { list: 'mf-list' })))))))),
-      h('datalist', { id: 'mf-list' }, MF.map(x => h('option', { value: x }))));
+        rows[c.key].map((k, i) => h('td', { class: 'num' }, !k ? h('span', { class: 'muted', title: 'Does not apply' }, '\u2013') : numIn(f, k, names[i] + ' ' + c.name))))))));
   }
   // Method choice and its values by soil.
   function nsfMethod() {
     const f = P.factors, s = P.nsf, alpha = s.type === 'alpha', key = alpha ? 'cu' : 'beta', name = alpha ? 'cu (kPa)' : 'Beta';
     return h('div', { class: 'parts' }, h('div', {}, h('h3', {}, 'Method and factors'),
-      field('NSF method', select(s, 'type', [['beta', 'Beta method'], ['alpha', 'Alpha method']], 'NSF method', draw)),
-      h('p', { class: 'muted msg' }, alpha ? 'Total stress: fs = Alpha x cu. Use the final cu after consolidation, not the value straight from the site investigation.' : "Effective stress: fs = Beta x sv', with sv' the average effective vertical stress in the layer."),
+      field('NSF method', select(s, 'type', [['beta', 'β method'], ['alpha', 'α method']], 'NSF method', draw)),
+      h('p', { class: 'muted msg' }, T(alpha ? 'Total stress: fs = Alpha x cu. Use the final cu after consolidation, not the value straight from the site investigation.' : "Effective stress: fs = Beta x sv', with sv' the average effective vertical stress in the layer.")),
       alpha && field('Alpha', numIn(s, 'alpha', 'Alpha')),
       !alpha && [field('Minimum fs (kPa)', numIn(s, 'min', 'Minimum NSF')), field("How sv' is found", select(s, 'method', [['corrected', 'Corrected'], ['workbook', 'Workbook']], 'Effective stress method'))],
-      field('Mobilisation factor', numIn(f, 'nsfMob', 'Mobilisation factor')), field('Load factor DA1-1', numIn(f, 'nsf1', 'NSF load factor DA1-1')), field('Load factor DA1-2', numIn(f, 'nsf2', 'NSF load factor DA1-2'))),
+      field('Mobilisation factor {η|}', numIn(f, 'nsfMob', 'Mobilisation factor')), field('Load factor {γ|F}, DA1-1', numIn(f, 'nsf1', 'NSF load factor DA1-1')), field('Load factor {γ|F}, DA1-2', numIn(f, 'nsf2', 'NSF load factor DA1-2'))),
       h('div', {}, h('h3', {}, 'Values by soil'),
-      !alpha && live(() => s.oneBeta !== undefined && s.soils.every(r => PL.num(r.beta) === PL.num(s.oneBeta)) ? h('div', { class: 'box info' }, 'This project was saved with one Beta, ' + s.oneBeta + ', for all soils. It is kept so that lengths do not change on opening. Use reference values, or edit the table, to give Beta by soil.') : null),
-      h('table', { class: 'edit', style: 'width:100%;margin-bottom:8px' }, h('thead', {}, h('tr', {}, h('th', {}, 'Soil grades'), h('th', { class: 'num', style: 'width:92px' }, name), h('th', {}))),
+      !alpha && live(() => s.oneBeta !== undefined && s.soils.every(r => PL.num(r.beta) === PL.num(s.oneBeta)) ? h('div', { class: 'box info' }, T('This project was saved with one Beta, ' + s.oneBeta + ', for all soils. It is kept so that lengths do not change on opening. Use reference values, or edit the table, to give Beta by soil.')) : null),
+      h('table', { class: 'edit', style: 'width:100%;margin-bottom:8px' }, h('thead', {}, h('tr', {}, h('th', {}, 'Soil grades'), h('th', { class: 'num', style: 'width:92px' }, T(name)), h('th', {}))),
         h('tbody', {}, s.soils.map((r, i) => h('tr', {}, h('td', {}, textIn(r, 'grades', 'NSF soil grades, row ' + (i + 1))), h('td', {}, input(r, key, { inputmode: 'decimal', class: 'num', 'aria-label': name + ' for ' + (r.grades || 'row ' + (i + 1)) })), h('td', {}, h('button', { class: 'quiet', 'aria-label': 'Remove ' + (r.grades || 'row ' + (i + 1)), onclick: () => { s.soils.splice(i, 1); changed(); draw(); } }, 'Remove')))))),
       h('div', { class: 'toolbar', style: 'margin:0' }, h('button', { onclick: () => { s.soils.push({ grades: '', beta: '', cu: '' }); changed(); draw(); } }, 'Add soil'),
-        !alpha && h('button', { title: 'Fill 0.35, F1 0.35, F2 0.25, M (Marine Clay) 0.22', onclick: () => { PL.useReferenceBeta(P); changed(); draw(); toast('Reference Beta values set.'); } }, 'Use reference values')),
-      live(() => { const o = PL.nsfMissing(P), add = o.some(g => !s.soils.some(r => PL.gradesOf(r).some(x => x.toUpperCase() === g.toUpperCase()))); return o.length ? h('div', { class: 'box err' }, 'NSF layers in ' + o.join(', ') + ' have no ' + (alpha ? 'cu' : 'Beta') + '. Piles there get no length until you enter it. ', add && h('button', { onclick: () => { PL.addNsfSoils(P); changed(); draw(); } }, 'Add to table')) : null; })),
+        !alpha && h('button', { title: 'Fill 0.35, F1 0.35, F2 0.25, M (Marine Clay) 0.22', onclick: () => { PL.useReferenceBeta(P); changed(); draw(); toast('Reference β values set.'); } }, 'Use reference values')),
+      live(() => { const o = PL.nsfMissing(P), add = o.some(g => !s.soils.some(r => PL.gradesOf(r).some(x => x.toUpperCase() === g.toUpperCase()))); return o.length ? h('div', { class: 'box err' }, 'NSF layers in ' + o.join(', ') + ' have no ', T(alpha ? 'cu' : 'Beta'), '. Piles there get no length until you enter it. ', add && h('button', { onclick: () => { PL.addNsfSoils(P); changed(); draw(); } }, 'Add to table')) : null; })),
       !alpha && h('div', {}, h('h3', {}, 'Unit weights'),
-        field('Water (kN/m3)', numIn(s, 'gammaW', 'Unit weight of water')), field('Other ground (kN/m3)', numIn(s, 'gammaDefault', 'Default unit weight')),
-        Object.keys(s.gamma).map(g => field(g + ' (kN/m3)', numIn(s.gamma, g, 'Unit weight ' + g)))));
+        field('Water {γ|w} (kN/m3)', numIn(s, 'gammaW', 'Unit weight of water')), field('Other ground {γ|} (kN/m3)', numIn(s, 'gammaDefault', 'Default unit weight')),
+        Object.keys(s.gamma).map(g => field(g + ' {γ|} (kN/m3)', numIn(s.gamma, g, 'Unit weight ' + g)))));
   }
   function nsfText() {
     const s = P.nsf, alpha = s.type === 'alpha', key = alpha ? 'cu' : 'beta', list = s.soils.filter(r => PL.gradesOf(r).length && !PL.isBlank(r[key])).map(r => r.grades + ' ' + r[key]).join('; ') || 'none entered';
@@ -89,8 +94,7 @@
       h('div', { class: 'board' },
         h('section', { class: 'panel full' }, h('h2', {}, 'Project'),
           h('div', { class: 'info' }, [['site', 'Site'], ['job', 'Job no.'], ['designer', 'Designer'], ['notes', 'Notes']].map(([k, l]) => h('label', {}, l, textIn(P.info, k, l))))),
-        h('section', { class: 'panel factors-card' }, h('h2', {}, 'Target UR and factors'), factorTable(),
-          h('p', { class: 'muted msg' }, 'Model factor: pick from the list or type a value.')),
+        h('section', { class: 'panel factors-card' }, h('h2', {}, 'Target UR and factors'), factorTable()),
         h('section', { class: 'panel' }, h('h2', {}, 'Length search'),
           field('Length step (m)', numIn(P.search, 'step', 'Length step')), field('Minimum length (m)', numIn(P.search, 'min', 'Minimum length')),
           field('Limit on total length (m, optional)', numIn(P.search, 'maxTotal', 'Limit on total length')),
@@ -118,8 +122,8 @@
         h('p', { class: 'muted' }, 'Save a set to reuse it in another project. Only the table below is saved. Loading also accepts a project file and takes only its sets.')),
         h('div', {}, h('label', { class: 'check' }, check(P.cap, 'on', 'Cap N in S(VI)', draw), 'Where S(VI) is logged with N above its design parameters, calculate with a capped N. The logged N is kept and reported.'),
         P.cap.on && field('N used for those S(VI) layers', numIn(P.cap, 'n', 'Capped N for S(VI)')),
-        h('p', { class: 'muted' }, 'fs and qb: SPT = coefficient x N up to the limit; Fixed = the limit value. N minimum is included, N maximum is not. Separate several grades with commas.'))),
-        h('div', { class: 'scroll' }, h('table', { class: 'edit wide sets' }, h('thead', {}, h('tr', {}, ['Grades', 'N min', 'N max', 'Material', 'Competent rock', 'Shaft', 'Coeff.', 'fs limit (kPa)', 'Base', 'Coeff.', 'qb limit (kPa)', 'R reference N', ''].map(x => h('th', { class: /^(N m|Coeff|fs|qb|R ref)/.test(x) ? 'num' : /^Comp/.test(x) ? 'mid' : '' }, x)))),
+        h('p', { class: 'muted' }, T('fs and qb: SPT = coefficient x N up to the limit; Fixed = the limit value. N minimum is included, N maximum is not. Separate several grades with commas.')))),
+        h('div', { class: 'scroll' }, h('table', { class: 'edit wide sets' }, h('thead', {}, h('tr', {}, ['Grades', 'N min', 'N max', 'Material', 'Competent rock', 'Shaft', 'Coeff.', 'fs limit (kPa)', 'Base', 'Coeff.', 'qb limit (kPa)', 'R reference N', ''].map(x => h('th', { class: /^(N m|Coeff|fs|qb|R ref)/.test(x) ? 'num' : /^Comp/.test(x) ? 'mid' : '' }, T(x))))),
           h('tbody', {}, list.map(r => h('tr', {}, h('td', {}, textIn(r, 'grades', 'Grades')), h('td', {}, numIn(r, 'nMin', 'N min')), h('td', {}, numIn(r, 'nMax', 'N max')), h('td', {}, select(r, 'material', ['Fill', 'Soil', 'Rock'], 'Material')), h('td', {}, check(r, 'competent', 'Competent rock')),
             h('td', {}, select(r, 'sm', ['SPT', 'Fixed', 'None'], 'Shaft method')), h('td', {}, numIn(r, 'sc', 'Shaft coefficient')), h('td', {}, numIn(r, 'sl', 'fs limit')), h('td', {}, select(r, 'bm', ['SPT', 'Fixed', 'None'], 'Base method')), h('td', {}, numIn(r, 'bc', 'Base coefficient')), h('td', {}, numIn(r, 'bl', 'qb limit')), h('td', {}, numIn(r, 'rN', 'R reference N')),
             h('td', {}, h('button', { class: 'quiet', onclick: () => del(r) }, 'Remove'))))))),
@@ -221,11 +225,11 @@
       const td = v => h('td', { class: 'num' }, v), line = (name, top, base, n, fs, qb, strong) => h('tr', strong ? { style: 'font-weight:600' } : {}, h('td', {}, name), td(m2(top) + ' to ' + m2(base)), h('td', {}, n), td(fs), td(qb));
       const own = S.rows.slice(s.from, s.to + 1), span = k => { const v = own.map(r => r[k]), a = Math.min(...v), z = Math.max(...v); return a === z ? fix(a, 0) : fix(a, 0) + ' to ' + fix(z, 0); };
       const A = S.rows[s.above], B = S.rows[s.below], w = s.weak;
-      const opt = (v, t, sub) => h('label', { class: 'check', style: 'align-items:start' }, h('input', { type: 'radio', name: 'sw' + s.from, checked: s.choice === v, style: 'width:16px;height:16px;margin:2px 0 0;flex:none', onchange: () => set([s], v) }), h('span', {}, t, h('span', { class: 'msg muted', style: 'display:block' }, sub)));
+      const opt = (v, t, sub) => h('label', { class: 'check', style: 'align-items:start' }, h('input', { type: 'radio', name: 'sw' + s.from, checked: s.choice === v, style: 'width:16px;height:16px;margin:2px 0 0;flex:none', onchange: () => set([s], v) }), h('span', {}, t, h('span', { class: 'msg muted', style: 'display:block' }, T(sub))));
       const lengths = okLog && piles.map(p => ({ p, a: lengthWith(b, s, 'keep', p), z: lengthWith(b, s, 'weak', p) }));
       return h('section', { class: 'panel', 'data-key': s.key + ' ' + s.choice },
         h('div', { class: 'toolbar', style: 'margin-bottom:4px' }, h('h2', { style: 'margin:0' }, m2(s.top) + ' to ' + m2(s.base) + ' m: ' + s.grade + ', ' + m2(s.thickness) + ' m thick'), !s.choice && h('span', { class: 'tag' }, 'Not decided')),
-        h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['', 'Depth (m)', 'Grade and N', 'fs (kPa)', 'qb (kPa)'].map((x, i) => h('th', { class: i === 1 || i > 2 ? 'num' : '' }, x)))), h('tbody', {},
+        h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['', 'Depth (m)', 'Grade and N', 'fs (kPa)', 'qb (kPa)'].map((x, i) => h('th', { class: i === 1 || i > 2 ? 'num' : '' }, T(x))))), h('tbody', {},
           line('Weaker soil above', A.top, A.base, fromRow(A), fix(A.fs, 0), fix(A.qb, 0)),
           line('This layer', s.top, s.base, s.grade + ', N ' + s.ns.join(', '), span('fs'), span('qb'), true),
           line('Weaker soil below', B.top, B.base, fromRow(B), fix(B.fs, 0), fix(B.qb, 0))))),
@@ -279,7 +283,7 @@
   const SCOPE = 'Geotechnical length only. Structural capacity is not checked, and group effect is included only through the entered shaft factor.';
 
   function resultCell(c) {
-    if (c.status === 'error') return h('span', { class: 'msg err' }, 'Check input: ' + c.message);
+    if (c.status === 'error') return h('span', { class: 'msg err' }, T('Check input: ' + c.message));
     if (c.status === 'none') return [h('div', { class: 'err' }, h('strong', {}, 'No length works')), h('div', { class: 'msg muted' }, 'Governing: ' + c.result.governing), c.undecided > 0 && h('span', { class: 'tag' }, 'Sandwiched layer undecided')];
     const r = c.result;
     return [h('div', { class: 'big' }, fix(r.L, 1) + ' m'), h('div', { class: 'msg muted' }, 'Toe ' + m2(r.toe) + ' mSHD, ' + r.toeLayer.grade), h('div', { class: 'msg muted' }, r.governing),
@@ -324,7 +328,7 @@
     const r = c.result, p = c.pile, tile = (l, v) => h('div', {}, h('span', {}, l), h('strong', {}, v));
     const ok = b => b ? h('span', { style: 'color:var(--good)' }, 'Pass') : h('strong', { class: 'err' }, 'Fail');
     const s = r.socket;
-    const th = a => h('thead', {}, h('tr', {}, a.map((x, i) => h('th', { class: i ? 'num' : '' }, x))));
+    const th = a => h('thead', {}, h('tr', {}, a.map((x, i) => h('th', { class: i ? 'num' : '' }, T(x)))));
     return h('section', { class: 'panel', id: 'detail' }, h('h2', {}, c.bh + ' / ' + c.pileId),
       box('wrn', c.warnings), c.status === 'none' && box('err', [c.message + ' Values below are at the longest trial length.']),
       c.status === 'fail' && box('err', ['This length fails. Governing: ' + r.governing + '.']), c.status === 'target' && box('wrn', ['This length is above the target UR, but no UR exceeds 1.0. Governing: ' + r.governing + '.']),
@@ -335,10 +339,10 @@
         h('div', {}, h('h3', {}, 'Demand cases'), h('div', { class: 'scroll' }, h('table', {}, th(['Case', 'MF', 'Demand (kN)', 'Resistance (kN)', 'UR', 'Target', '']),
           h('tbody', {}, PL.CASES.filter(k => r.util[k.key] !== undefined).map(k => h('tr', {}, h('td', {}, k.name), h('td', { class: 'num' }, { c1: P.factors.mfC1, c2: P.factors.mfC2, t1: P.factors.mfT1, t2: P.factors.mfT2 }[k.key] || '-'), h('td', { class: 'num' }, kN(p[k.demand])), h('td', { class: 'num' }, kN(r.R[k.key])), h('td', { class: 'num' }, URtext(r.util[k.key])), h('td', { class: 'num' }, P.targets[k.key]), h('td', { class: 'num' }, ok(r.share[k.key] <= 1 + 1e-6)))))))),
         h('div', {}, h('h3', {}, 'Components'), h('table', {}, h('tbody', {},
-          [['Shaft, Qs', kN(r.Qs) + ' kN'], ['Base, Qb', kN(r.Qb) + ' kN (qb ' + kN(r.qb) + ' kPa' + (r.baseLimit ? ' from ' + r.baseLimit.from : '') + ')'], ['NSF (mobilised, unfactored)', kN(r.NSF) + ' kN'], ['Perimeter / base area', fix(p.perimeter, 3) + ' m / ' + fix(p.area, 3) + ' m2'], ['Rock penetration', m2(r.rock) + ' m'], ['Rock socket', s.required === null ? s.status : m2(s.length) + ' m, needs ' + m2(s.required) + ' m: ' + s.status], c.previous && ['One step shorter (' + fix(c.previous.L, 1) + ' m)', 'fails: ' + c.previous.governing], c.other && [(c.check ? 'Shortest that works by ' : 'Length by ') + c.other.method + ' NSF stress method', c.other.L === null ? 'no solution' : fix(c.other.L, 1) + ' m']].filter(Boolean).map(x => h('tr', {}, h('td', {}, x[0]), h('td', { class: 'num' }, x[1]))))))),
+          [['Shaft, Qs', kN(r.Qs) + ' kN'], ['Base, Qb', kN(r.Qb) + ' kN (qb ' + kN(r.qb) + ' kPa' + (r.baseLimit ? ' from ' + r.baseLimit.from : '') + ')'], ['NSF (mobilised, unfactored)', kN(r.NSF) + ' kN'], ['Perimeter / base area', fix(p.perimeter, 3) + ' m / ' + fix(p.area, 3) + ' m2'], ['Rock penetration', m2(r.rock) + ' m'], ['Rock socket', s.required === null ? s.status : m2(s.length) + ' m, needs ' + m2(s.required) + ' m: ' + s.status], c.previous && ['One step shorter (' + fix(c.previous.L, 1) + ' m)', 'fails: ' + c.previous.governing], c.other && [(c.check ? 'Shortest that works by ' : 'Length by ') + c.other.method + ' NSF stress method', c.other.L === null ? 'no solution' : fix(c.other.L, 1) + ' m']].filter(Boolean).map(x => h('tr', {}, h('td', {}, T(x[0])), h('td', { class: 'num' }, T(x[1])))))))),
       h('div', { class: c.trials.length > 0 ? 'pair' : '' }, c.trials.length > 0 && h('div', {}, h('h3', {}, 'Reached UR / target UR against pile length'), chart(c)),
       h('div', {}, h('h3', {}, 'Layers at this length'), h('div', { class: 'scroll' }, h('table', {}, th(['From RL', 'To RL', 'Grade', 'N', 'fs (kPa)', 'Length (m)', 'Counted for Qs (m)', 'Qs (kN)', "sv' (kPa)", P.nsf.type === 'alpha' ? 'cu (kPa)' : 'Beta', 'NSF (kPa)', 'NSF (kN)']),
-        h('tbody', {}, r.rows.map(x => { const l = x.layer, n = v => h('td', { class: 'num' }, v); return h('tr', { class: l.assumed ? 'assumed' : '' }, h('td', {}, m2(l.top)), n(m2(l.top - x.length)), n(l.grade + (l.assumed ? ' (assumed)' : '')), h('td', { class: 'num' }, l.nLogged + (l.capped ? ' (' + l.n + ' used)' : ''), l.changed && h('div', { class: 'msg wrn' }, [l.fsFrom && 'fs from ' + fromRow(l.fsFrom), l.qbFrom && 'qb from ' + fromRow(l.qbFrom)].filter(Boolean).join('; '))), n(l.nsf ? '-' : fix(l.fs, 1)), n(m2(x.length)), n(m2(x.eligible)), n(kN(x.qs)), n(l.nsf ? fix(l.sv, 1) : '-'), n(l.nsf ? String(l.nsfValue) : '-'), n(l.nsf ? fix(l.nsfUnit, 1) + (l.nsfAtMin ? ' (minimum)' : '') : '-'), n(l.nsf ? kN(x.nsf) : '-')); })))))))));
+        h('tbody', {}, r.rows.map(x => { const l = x.layer, n = v => h('td', { class: 'num' }, v); return h('tr', { class: l.assumed ? 'assumed' : '' }, h('td', {}, m2(l.top)), n(m2(l.top - x.length)), n(l.grade + (l.assumed ? ' (assumed)' : '')), h('td', { class: 'num' }, l.nLogged + (l.capped ? ' (' + l.n + ' used)' : ''), l.changed && h('div', { class: 'msg wrn' }, T([l.fsFrom && 'fs from ' + fromRow(l.fsFrom), l.qbFrom && 'qb from ' + fromRow(l.qbFrom)].filter(Boolean).join('; ')))), n(l.nsf ? '-' : fix(l.fs, 1)), n(m2(x.length)), n(m2(x.eligible)), n(kN(x.qs)), n(l.nsf ? fix(l.sv, 1) : '-'), n(l.nsf ? String(l.nsfValue) : '-'), n(l.nsf ? fix(l.nsfUnit, 1) + (l.nsfAtMin ? ' (minimum)' : '') : '-'), n(l.nsf ? kN(x.nsf) : '-')); })))))))));
   }
 
   // UR divided by its own target, so one limit line at 1.0 serves every case.
@@ -405,6 +409,7 @@
       'Target UR: ' + PL.CASES.map(c => c.name + ' ' + t[c.key]).join('; ') + '.',
       'Search: ' + s.step + ' m steps to ' + (s.extra || 0) + ' m below borehole termination' + (PL.isBlank(s.maxTotal) ? '' : ', total length limited to ' + s.maxTotal + ' m') + '.', P.checks.socketOn && 'Rock base value: the toe must be at least ' + P.checks.socketMult + ' x diameter into a rock grade to use its base value; until then the lower value above applies.', waterNote(), capNote(), lossNote(), ...sandwichNotes(), classNote(piles), SCOPE].filter(Boolean);
   }
+  const basisText = x => x.startsWith('Design parameter set: ') ? x : T(x);   // a set keeps the name the user gave it
   function toCsv(rows) {
     // A leading = + - @ would be run as a formula by Excel; plain negative numbers are safe.
     const q = v => { let s = String(v); if (/^[=+\-@\t]/.test(s) && Number.isNaN(PL.num(s))) s = "'" + s; return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
@@ -417,8 +422,8 @@
   function buildReport() {
     const pick = [0, 1, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 22, 23, 24, 25, 26, 27, 28], { rows } = resultRows(), notes = rows.filter(r => r[29]);
     $('report').replaceChildren(h('h1', {}, 'Bored pile length summary'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB')].filter(Boolean).join(' | ')), P.info.notes && h('p', {}, P.info.notes),
-      h('table', {}, h('thead', {}, h('tr', {}, pick.map(i => h('th', {}, COLS[i])))), h('tbody', {}, rows.map(r => h('tr', {}, pick.map(i => h('td', {}, i === 7 && r[2] !== 'OK' ? r[2] : r[i])))))),
-      h('h3', {}, 'Design basis'), h('ul', {}, basis().map(x => h('li', {}, x))), notes.length ? [h('h3', {}, 'Remarks'), h('ul', {}, notes.map(r => h('li', {}, r[0] + ' / ' + r[1] + ': ' + r[29])))] : '');
+      h('table', {}, h('thead', {}, h('tr', {}, pick.map(i => h('th', {}, T(COLS[i]))))), h('tbody', {}, rows.map(r => h('tr', {}, pick.map(i => h('td', {}, i === 7 && r[2] !== 'OK' ? r[2] : r[i])))))),
+      h('h3', {}, 'Design basis'), h('ul', {}, basis().map(x => h('li', {}, basisText(x)))), ...(notes.length ? [h('h3', {}, 'Remarks'), h('ul', {}, notes.map(r => h('li', {}, r[0] + ' / ' + r[1] + ': ', T(r[29]))))] : []));
   }
   function printReport() { buildReport(); window.print(); }
   async function deleteSet(name) {
@@ -451,7 +456,7 @@
 
   const logScreen = () => PLLogs.screen({ h, draw: () => { if (tab === 'logs') draw(); }, changed, toast, project: () => P, go: t => { tab = t; draw(); window.scrollTo(0, 0); } });
   const planScreen = () => PLPlan.screen({ h, draw, changed, select, fix, strataColour, download, fileName, project: () => P });
-  const checkKit = { h, fix, box, textIn, numIn, changed, toast, download, fileName, basis, toCsv, detail, draw: () => draw(), watch: f => refreshers.push(f), project: () => P, go: t => { tab = t; draw(); window.scrollTo(0, 0); } };
+  const checkKit = { h, T, basisText, fix, box, textIn, numIn, changed, toast, download, fileName, basis, toCsv, detail, draw: () => draw(), watch: f => refreshers.push(f), project: () => P, go: t => { tab = t; draw(); window.scrollTo(0, 0); } };
   function draw() {
     const y = window.scrollY; refreshers = [];
     const nav = [['project', 'Project'], ['logs', 'Log reader'], ['plan', 'BH Plan'], ['boreholes', 'Boreholes'], ['piles', 'Pile types'], ['results', 'Results'], ['check', 'Length check']];
@@ -461,7 +466,7 @@
           h('button', { onclick: async () => { if (await replaceOk('Open another project?', 'Choose a file')) pickFile('.json,.pile.json', async f => { load(normalise(JSON.parse(await f.text()))); draw(); toast('Opened ' + f.name); }); } }, 'Open'),
           h('button', { onclick: () => { download(fileName('.pile.json'), JSON.stringify(P, null, 1), 'application/json'); toast('Project file saved to your downloads folder.'); } }, 'Save'),
           h('button', { onclick: async () => { if (await replaceOk('Import a workbook?', 'Choose a workbook')) pickFile('.xlsm,.xlsx', async f => { const r = await PLImport.importWorkbook(await f.arrayBuffer()); load(r.project, r.notes); tab = 'boreholes'; draw(); toast('Imported ' + r.project.boreholes.length + ' boreholes and ' + r.project.piles.length + ' pile types.'); }); } }, 'Import workbook'))),
-      h('main', {}, notices.length ? h('div', { class: 'box info' }, h('strong', {}, 'Import notes'), h('ul', {}, notices.map(x => h('li', {}, x))), h('button', { class: 'quiet', onclick: () => { notices = []; draw(); } }, 'Dismiss')) : '',
+      h('main', {}, notices.length ? h('div', { class: 'box info' }, h('strong', {}, 'Import notes'), h('ul', {}, notices.map(x => h('li', {}, T(x)))), h('button', { class: 'quiet', onclick: () => { notices = []; draw(); } }, 'Dismiss')) : '',
         ...[{ project: projectScreen, logs: logScreen, boreholes: boreholeScreen, piles: pileScreen, results: resultsScreen, check: () => PLCheck.screen(checkKit), plan: planScreen }[tab]()].flat(9).filter(Boolean)));
     document.documentElement.style.setProperty('--bar', document.querySelector('header.bar').offsetHeight + 'px');
     window.scrollTo(0, y);

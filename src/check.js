@@ -47,7 +47,7 @@
         COLS.forEach(([k]) => { inputs[k].placeholder = hint[k] === undefined ? '' : hint[k]; });
         more.disabled = !r || r.status === 'error'; more.textContent = at === c ? 'Hide' : 'Details'; more.setAttribute('aria-expanded', String(at === c));
         if (!r) { [stat, ur, best].forEach(e => e.replaceChildren()); return; }
-        if (r.status === 'error') { stat.replaceChildren(h('span', { class: 'msg err' }, 'Check input: ' + r.message)); ur.replaceChildren(); best.replaceChildren(); return; }
+        if (r.status === 'error') { stat.replaceChildren(h('span', { class: 'msg err' }, A.T('Check input: ' + r.message))); ur.replaceChildren(); best.replaceChildren(); return; }
         const g = governing(r);
         stat.replaceChildren(h('strong', { class: { pass: 'okt', target: 'wrn', fail: 'err' }[r.status] }, STATUS[r.status]), ...[r.result.beyond > 1e-6 && 'Assumed ground: ' + fix(r.result.beyond, 2) + ' m', r.other && r.other.pass !== r.result.pass && 'NSF stress method changes outcome', r.undecided > 0 && 'Sandwiched layer undecided'].filter(Boolean).map(t => h('div', {}, h('span', { class: 'tag' }, t))));
         ur.replaceChildren(urText(g.ur) + ' / ' + g.target, h('div', { class: 'msg muted' }, g.name), ...(r.blocked ? [h('div', { class: 'msg err' }, r.result.governing + ' not met')] : []));
@@ -62,7 +62,7 @@
       h('section', { class: 'panel' }, h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0' }, 'Length check'), h('label', { class: 'inline', style: 'margin-left:auto' }, 'Show', h('select', { 'aria-label': 'Cases shown', onchange: e => { only = e.target.value; A.draw(); } }, [['all', 'All cases'], ['not', 'Not passing']].map(([v, t]) => h('option', { value: v, selected: v === only }, t)))),
         h('button', { disabled: !some, onclick: () => A.download(A.fileName('_length_check.csv'), csvText(A), 'text/csv') }, 'Export CSV'), h('button', { disabled: !some, onclick: () => { buildReport(A); window.print(); } }, 'Print report')),
         h('p', { class: 'muted' }, 'Checks piles of a given length and load against the project\'s boreholes, design parameters and target UR. Paste a block from Excel into any cell; columns fill in the order shown.'),
-        h('p', { class: 'muted' }, 'Grey values are used where a cell is blank: loads from the stress class in the pile ID, or 1.4 and 1.12 x the working load; COL from the borehole. Give a length or a toe RL.'),
+        h('p', { class: 'muted' }, A.T('Grey values are used where a cell is blank: loads from the stress class in the pile ID, or 1.4 and 1.12 x the working load; COL from the borehole. Give a length or a toe RL.')),
         h('p', {}, sum),
         h('datalist', { id: 'check-bh' }, P.boreholes.map(b => h('option', { value: b.id }))), h('datalist', { id: 'check-id' }, [...new Set(P.piles.map(p => p.id).filter(Boolean))].map(v => h('option', { value: v }))),
         h('div', { class: 'scroll' }, h('table', { class: 'edit checks-table' }, h('thead', {}, h('tr', {}, ['', ...COLS.map(c => c[1]), 'Result', 'UR / target', 'Shortest that works', '', ''].map(t => h('th', {}, t)))), h('tbody', {}, rows.map(r => r.el)))),
@@ -95,8 +95,8 @@
     A = a; const { h } = A, P = A.project(), rows = exportRows(P), pick = ['No.', 'Reference', 'Borehole', 'Pile', 'COL RL (mSHD)', 'Length (m)', 'Toe RL (mSHD)', 'Toe grade', 'Assumed ground (m)', 'Working load (kN)', 'DA1-1 comp. (kN)', 'DA1-2 comp. (kN)', 'DA1-1 tension (kN)', 'DA1-2 tension (kN)', 'Rc DA1-1 (kN)', 'Rc DA1-2 (kN)', 'UR DA1-1', 'UR DA1-2', 'UR shaft', 'UR tension DA1-1', 'UR tension DA1-2', 'Governing', 'Shortest that works (m)', 'Result'].map(k => HEAD.indexOf(k)).filter(i => !/tension/.test(HEAD[i]) || rows.some(r => PL.num(r[i]) > 0)), last = HEAD.length - 1;
     // Tension columns are printed only when a pile has tension, so the table fits the page.
     document.getElementById('report').replaceChildren(h('h1', {}, 'Bored pile length check'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB')].filter(Boolean).join(' | ')), h('p', {}, countText(results(P))),
-      h('table', {}, h('thead', {}, h('tr', {}, pick.map(i => h('th', {}, HEAD[i])))), h('tbody', {}, rows.map(r => h('tr', {}, pick.map(i => h('td', {}, r[i])))))),
-      h('h3', {}, 'Basis'), h('ul', {}, A.basis(classPiles(P)).concat(NOTE).map(x => h('li', {}, x))), ...(rows.some(r => r[last]) ? [h('h3', {}, 'Remarks'), h('ul', {}, rows.filter(r => r[last]).map(r => h('li', {}, 'No. ' + r[0] + (r[1] ? ', ' + r[1] : '') + ' (' + r[2] + ' / ' + r[3] + '): ' + r[last])))] : []));
+      h('table', {}, h('thead', {}, h('tr', {}, pick.map(i => h('th', {}, A.T(HEAD[i]))))), h('tbody', {}, rows.map(r => h('tr', {}, pick.map(i => h('td', {}, r[i])))))),
+      h('h3', {}, 'Basis'), h('ul', {}, A.basis(classPiles(P)).concat(NOTE).map(x => h('li', {}, A.basisText(x)))), ...(rows.some(r => r[last]) ? [h('h3', {}, 'Remarks'), h('ul', {}, rows.filter(r => r[last]).map(r => h('li', {}, 'No. ' + r[0] + (r[1] ? ', ' + r[1] : '') + ' (' + r[2] + ' / ' + r[3] + '): ', A.T(r[last]))))] : []));
   }
   window.PLCheck = { screen, results, place, exportRows, csvText, buildReport, HEAD, reset() { at = null; only = 'all'; } };
 })();
