@@ -34,6 +34,20 @@ Use **Save** to keep a project file. The browser also keeps a backup of the last
 - Fill with no test gets N = 0. Rock S(III) or better with no test gets R. Set NSF layers yourself.
 - OCR can misread. Always compare scanned logs value by value.
 
+## Pile IDs
+`<type><diameter mm>[class letter][T][G<number>][-S]`, for example `BP1800AG1-S` or `DP600T`.
+
+| Type | Pile |
+|---|---|
+| BP | Bored pile |
+| DP | Driven pile |
+| MP | Micropile |
+| TP | Temporary pile |
+| SBP | Secant bored pile wall |
+| CBP | Contiguous bored pile wall |
+
+The type names the pile; it does not change the calculation. Every type uses the active design parameter set and the project's factors and stress classes, and types other than BP carry a remark asking you to confirm that these suit the pile. SBP and CBP are calculated as a single pile with friction on its full perimeter, using the load per pile.
+
 ## Design parameter sets
 **Project > Design parameter sets** holds fs, qb and rock settings by grade. **Save this set** writes the active set to its own file (`.params.json`). **Load a set** brings it into another project: it lists what will be added, changed or removed, and waits for your OK. A set with the same name is replaced; other sets, boreholes and piles stay. Loading also accepts a whole project file and takes only its sets. **Delete** beside a set's name removes it from this project after you confirm. If it was the active set, the first remaining set becomes active and lengths change with it. The last set cannot be deleted, and saved `.params.json` files are not affected.
 
@@ -87,7 +101,7 @@ The base of the interval is worked out from the base and thickness printed for t
 ## BH Plan
 - Tick the boreholes to show, or use **Show all**. The same list is in the **Log reader**, where **Visualize** draws the ticked boreholes here. A hidden borehole is left out of the plan and the section only; the design still uses it, and it returns to its place in the section when shown again. The choice is saved with the project.
 - Select boreholes on the plan in the order they should appear in the section.
-- The section shows each log at its reduced level, with water level and a small graph of the SPT N used for each layer (0 to 100). A triangle marks N of 100 or more, part penetration, or R. The dark column on the left is the bored pile from COL to toe for the chosen pile type; a dashed outline is in assumed ground below the log.
+- The section shows each log at its reduced level, with water level and a small graph of the SPT N used for each layer (0 to 100). A triangle marks N of 100 or more, part penetration, or R. The dark column on the left is the pile from COL to toe for the chosen pile type; a dashed outline is in assumed ground below the log.
 - On the plan, scroll the mouse wheel to zoom and drag to move. **Zoom to fit** shows all boreholes again. **Save plan** saves the view on screen.
 - Distances are straight lines between boreholes. Spacing is to scale unless coordinates are missing, coincide, or are too uneven to fit; the screen says when equal spacing is used.
 - Ground between boreholes is never drawn. The section does not interpolate layers.

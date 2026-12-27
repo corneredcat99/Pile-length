@@ -93,13 +93,16 @@
   // A pile to be checked at a given length (Pile Check). Blank loads come from the stress class in the ID.
   const newCase = () => ({ ref: '', bh: '', id: '', length: '', toe: '', wl: '', c1: '', c2: '', t1: '', t2: '', col: '', fel: '', shaftFactor: '' });
 
-  // ---------- pile ID: BP<mm>[class][T][G<n>][-S] ----------
+  // ---------- pile ID: <type><mm>[class][T][G<n>][-S] ----------
+  const PILE_TYPES = { BP: 'bored pile', DP: 'driven pile', MP: 'micropile', TP: 'temporary pile', SBP: 'secant bored pile wall', CBP: 'contiguous bored pile wall' };
+  const TYPE_CODES = Object.keys(PILE_TYPES), ID_FORM = '<type><diameter mm>[class letter][T][G<number>][-S]';
+  const ID_RE = new RegExp('^(' + TYPE_CODES.join('|') + ')\\s*([1-9]\\d{0,5})([A-FH-SU-Z])?(T)?(?:G([1-9]\\d{0,4}))?(-S)?$');
   function parseId(raw) {
-    const s = String(raw || '').trim().toUpperCase().replace(/^BP\s+/, 'BP');
+    const s = String(raw || '').trim().toUpperCase();
     if (!s) fail('Pile ID is blank.');
-    const m = /^BP([1-9]\d{0,5})([A-FH-SU-Z])?(T)?(?:G([1-9]\d{0,4}))?(-S)?$/.exec(s);
-    if (!m) fail('Pile ID "' + raw + '" is not in the form BP<diameter mm>[class letter][T][G<number>][-S].');
-    return { canonical: s, diameter: Number(m[1]) / 1000, cls: m[2] || 'STD', tension: !!m[3], group: m[4] ? 'G' + m[4] : '', exclude: !!m[5] };
+    const m = ID_RE.exec(s);
+    if (!m) fail('Pile ID "' + raw + '" is not in the form ' + ID_FORM + ', where type is ' + TYPE_CODES.join(', ') + '.');
+    return { canonical: s.replace(/\s+/, ''), type: m[1], typeName: PILE_TYPES[m[1]], diameter: Number(m[2]) / 1000, cls: m[3] || 'STD', tension: !!m[4], group: m[5] ? 'G' + m[5] : '', exclude: !!m[6] };
   }
 
   function resolvePile(project, pile) {
@@ -128,6 +131,8 @@
     else out.fel = null;
     out.shaftFactor = isBlank(pile.shaftFactor) ? 1 : need(pile.shaftFactor, 'Shaft factor', 0);
     if (out.shaftFactor > 1) fail('Shaft factor cannot exceed 1.');
+    // The type does not change the calculation, so the designer is told what was applied.
+    if (d.type !== 'BP') out.warnings.push(d.type + ' (' + d.typeName + ') uses the same design parameters, model factors' + (pile.mode === 'loads' ? '' : ', stress class') + ' and resistance factors as a bored pile. Confirm they suit it.' + (/wall$/.test(d.typeName) ? ' It is calculated as a single pile with friction on its full perimeter, using the load per pile.' : ''));
     if (d.group && out.shaftFactor === 1) out.warnings.push('ID has group flag ' + d.group + ' but the shaft factor is 1.0.');
     out.col = isBlank(pile.col) ? null : need(pile.col, 'COL RL');
     return out;
@@ -739,5 +744,5 @@
     }));
   }
 
-  root.PL = { TOL, CASES, CORE_LOSS, num, isBlank, floor50, newProject, newBorehole, newLayer, newPile, newCase, parseId, parseN, resolvePile, gradesOf, activeRules, matchRule, ruleProblems, designSetFile, readDesignSets, compareSet, applyDesignSets, setNames, deleteSet, nsfMissing, addNsfSoils, useReferenceBeta, upgradeNsf, waterReadings, highestWater, waterBelowHighest, settingsProblems, boreholeProblems, boreholeWarnings, lastSignificant, sandwiches, extension, stressAt, runCase, runAll, readCase, runCheck, casesFromDesign, socketColumns };
+  root.PL = { TOL, CASES, CORE_LOSS, num, isBlank, floor50, newProject, newBorehole, newLayer, newPile, newCase, PILE_TYPES, ID_FORM, parseId, parseN, resolvePile, gradesOf, activeRules, matchRule, ruleProblems, designSetFile, readDesignSets, compareSet, applyDesignSets, setNames, deleteSet, nsfMissing, addNsfSoils, useReferenceBeta, upgradeNsf, waterReadings, highestWater, waterBelowHighest, settingsProblems, boreholeProblems, boreholeWarnings, lastSignificant, sandwiches, extension, stressAt, runCase, runAll, readCase, runCheck, casesFromDesign, socketColumns };
 })(typeof window !== 'undefined' ? window : globalThis);

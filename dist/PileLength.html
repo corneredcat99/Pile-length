@@ -219,13 +219,16 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
   // A pile to be checked at a given length (Pile Check). Blank loads come from the stress class in the ID.
   const newCase = () => ({ ref: '', bh: '', id: '', length: '', toe: '', wl: '', c1: '', c2: '', t1: '', t2: '', col: '', fel: '', shaftFactor: '' });
 
-  // ---------- pile ID: BP<mm>[class][T][G<n>][-S] ----------
+  // ---------- pile ID: <type><mm>[class][T][G<n>][-S] ----------
+  const PILE_TYPES = { BP: 'bored pile', DP: 'driven pile', MP: 'micropile', TP: 'temporary pile', SBP: 'secant bored pile wall', CBP: 'contiguous bored pile wall' };
+  const TYPE_CODES = Object.keys(PILE_TYPES), ID_FORM = '<type><diameter mm>[class letter][T][G<number>][-S]';
+  const ID_RE = new RegExp('^(' + TYPE_CODES.join('|') + ')\\s*([1-9]\\d{0,5})([A-FH-SU-Z])?(T)?(?:G([1-9]\\d{0,4}))?(-S)?$');
   function parseId(raw) {
-    const s = String(raw || '').trim().toUpperCase().replace(/^BP\s+/, 'BP');
+    const s = String(raw || '').trim().toUpperCase();
     if (!s) fail('Pile ID is blank.');
-    const m = /^BP([1-9]\d{0,5})([A-FH-SU-Z])?(T)?(?:G([1-9]\d{0,4}))?(-S)?$/.exec(s);
-    if (!m) fail('Pile ID "' + raw + '" is not in the form BP<diameter mm>[class letter][T][G<number>][-S].');
-    return { canonical: s, diameter: Number(m[1]) / 1000, cls: m[2] || 'STD', tension: !!m[3], group: m[4] ? 'G' + m[4] : '', exclude: !!m[5] };
+    const m = ID_RE.exec(s);
+    if (!m) fail('Pile ID "' + raw + '" is not in the form ' + ID_FORM + ', where type is ' + TYPE_CODES.join(', ') + '.');
+    return { canonical: s.replace(/\s+/, ''), type: m[1], typeName: PILE_TYPES[m[1]], diameter: Number(m[2]) / 1000, cls: m[3] || 'STD', tension: !!m[4], group: m[5] ? 'G' + m[5] : '', exclude: !!m[6] };
   }
 
   function resolvePile(project, pile) {
@@ -254,6 +257,8 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     else out.fel = null;
     out.shaftFactor = isBlank(pile.shaftFactor) ? 1 : need(pile.shaftFactor, 'Shaft factor', 0);
     if (out.shaftFactor > 1) fail('Shaft factor cannot exceed 1.');
+    // The type does not change the calculation, so the designer is told what was applied.
+    if (d.type !== 'BP') out.warnings.push(d.type + ' (' + d.typeName + ') uses the same design parameters, model factors' + (pile.mode === 'loads' ? '' : ', stress class') + ' and resistance factors as a bored pile. Confirm they suit it.' + (/wall$/.test(d.typeName) ? ' It is calculated as a single pile with friction on its full perimeter, using the load per pile.' : ''));
     if (d.group && out.shaftFactor === 1) out.warnings.push('ID has group flag ' + d.group + ' but the shaft factor is 1.0.');
     out.col = isBlank(pile.col) ? null : need(pile.col, 'COL RL');
     return out;
@@ -865,7 +870,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     }));
   }
 
-  root.PL = { TOL, CASES, CORE_LOSS, num, isBlank, floor50, newProject, newBorehole, newLayer, newPile, newCase, parseId, parseN, resolvePile, gradesOf, activeRules, matchRule, ruleProblems, designSetFile, readDesignSets, compareSet, applyDesignSets, setNames, deleteSet, nsfMissing, addNsfSoils, useReferenceBeta, upgradeNsf, waterReadings, highestWater, waterBelowHighest, settingsProblems, boreholeProblems, boreholeWarnings, lastSignificant, sandwiches, extension, stressAt, runCase, runAll, readCase, runCheck, casesFromDesign, socketColumns };
+  root.PL = { TOL, CASES, CORE_LOSS, num, isBlank, floor50, newProject, newBorehole, newLayer, newPile, newCase, PILE_TYPES, ID_FORM, parseId, parseN, resolvePile, gradesOf, activeRules, matchRule, ruleProblems, designSetFile, readDesignSets, compareSet, applyDesignSets, setNames, deleteSet, nsfMissing, addNsfSoils, useReferenceBeta, upgradeNsf, waterReadings, highestWater, waterBelowHighest, settingsProblems, boreholeProblems, boreholeWarnings, lastSignificant, sandwiches, extension, stressAt, runCase, runAll, readCase, runCheck, casesFromDesign, socketColumns };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
@@ -1262,7 +1267,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     const note = lay.k ? 'Horizontal distances to scale; levels drawn ' + (v / lay.k).toFixed(1) + ' times larger.' : 'Equal spacing, not to scale. Distances are between neighbouring boreholes.';
     let kx = 48; const ky = H - 30, item = (mark, w, t) => { kids.push(...mark(kx), h('text', { x: kx + w + 6, y: ky + 4 }, t)); kx += w + 6 + t.length * 5.6 + 18; };
     if (rows.some(r => r.pile && !r.pile.bad)) {
-      item(a => [h('rect', { x: a, y: ky - 7, width: 8, height: 14, fill: '#56636a' })], 8, 'Bored pile, COL to toe');
+      item(a => [h('rect', { x: a, y: ky - 7, width: 8, height: 14, fill: '#56636a' })], 8, 'Pile, COL to toe');
       if (rows.some(r => r.c && r.pile && !r.pile.bad && r.pile.toe < r.c.end - 1e-6)) item(a => [h('rect', { x: a, y: ky - 7, width: 8, height: 14, fill: '#fff', stroke: '#56636a', 'stroke-dasharray': '3 2' })], 8, 'Pile in assumed ground below the log');
     }
     item(a => [h('line', { x1: a, x2: a + 16, y1: ky, y2: ky, stroke: INK, 'stroke-width': 1.4 }), h('circle', { cx: a + 8, cy: ky, r: 3, fill: INK })], 16, 'SPT N used for the layer');
@@ -1398,7 +1403,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     A = a; const { h } = A, P = A.project(), rows = exportRows(P), pick = ['No.', 'Reference', 'Borehole', 'Pile', 'COL RL (mSHD)', 'Length (m)', 'Toe RL (mSHD)', 'Toe grade', 'Assumed ground (m)', 'Working load (kN)', 'DA1-1 comp. (kN)', 'DA1-2 comp. (kN)', 'DA1-1 tension (kN)', 'DA1-2 tension (kN)', 'Rc DA1-1 (kN)', 'Rc DA1-2 (kN)', 'UR DA1-1', 'UR DA1-2', 'UR shaft', 'UR tension DA1-1', 'UR tension DA1-2', 'Socket (m)', 'Governing', 'Shortest that works (m)', 'Result'].map(k => HEAD.indexOf(k)).filter(i => !/tension/.test(HEAD[i]) || rows.some(r => PL.num(r[i]) > 0)), last = HEAD.length - 1;
     const t = PL.socketColumns(pick.map(i => HEAD[i]), rows.map(r => pick.map(i => r[i])), pick.indexOf(HEAD.indexOf('Socket (m)')));
     // Tension columns are printed only when a pile has tension, so the table fits the page.
-    document.getElementById('report').replaceChildren(h('h1', {}, 'Bored pile length check'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB')].filter(Boolean).join(' | ')), h('p', {}, countText(results(P))),
+    document.getElementById('report').replaceChildren(h('h1', {}, 'Pile length check'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB')].filter(Boolean).join(' | ')), h('p', {}, countText(results(P))),
       h('table', {}, h('thead', {}, h('tr', {}, t.head.map(x => h('th', {}, A.T(x))))), h('tbody', {}, t.rows.map(r => h('tr', {}, r.map(x => h('td', {}, x)))))),
       h('h3', {}, 'Basis'), h('ul', {}, A.basis(classPiles(P)).concat(NOTE).map(x => h('li', {}, A.basisText(x)))), ...(rows.some(r => r[last]) ? [h('h3', {}, 'Remarks'), h('ul', {}, rows.filter(r => r[last]).map(r => h('li', {}, 'No. ' + r[0] + (r[1] ? ', ' + r[1] : '') + ' (' + r[2] + ' / ' + r[3] + '): ', A.T(r[last]))))] : []));
   }
@@ -2730,14 +2735,14 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
   function pileScreen() {
     const cols = ['Use', 'Pile ID', 'Loads from', 'Working load (kN)', 'DA1-1 comp. (kN)', 'DA1-2 comp. (kN)', 'DA1-1 tension (kN)', 'DA1-2 tension (kN)', 'COL RL (blank = borehole)', 'FEL RL (-S only)', 'Shaft factor', '', ''];
     const row = p => {
-      const loads = live(() => { try { const r = PL.resolvePile(P, p); return [h('span', { class: 'msg muted' }, 'D = ' + fix(r.diameter * 1000, 0) + ' mm, class ' + r.cls + (r.tension ? ', tension' : '') + (r.group ? ', group ' + r.group : '') + (r.exclude ? ', no positive friction above FEL' : '')), r.warnings.map(w => h('div', { class: 'msg wrn' }, w))]; } catch (e) { return h('span', { class: 'msg err' }, e.message); } });
+      const loads = live(() => { try { const r = PL.resolvePile(P, p); return [h('span', { class: 'msg muted' }, r.typeName.charAt(0).toUpperCase() + r.typeName.slice(1) + ', D = ' + fix(r.diameter * 1000, 0) + ' mm, class ' + r.cls + (r.tension ? ', tension' : '') + (r.group ? ', group ' + r.group : '') + (r.exclude ? ', no positive friction above FEL' : '')), r.warnings.map(w => h('div', { class: 'msg wrn' }, w))]; } catch (e) { return h('span', { class: 'msg err' }, e.message); } });
       const load = (k, l) => h('td', {}, p.mode === 'loads' ? numIn(p, k, l) : live(() => { try { return h('div', { class: 'num', style: 'padding:0 8px' }, kN(PL.resolvePile(P, Object.assign({}, p, { t1: '', t2: '', id: p.id.replace(/T(?=(G\d+)?(-S)?$)/i, '') }))[k])); } catch (e) { return '-'; } }));
       return h('tr', {}, h('td', {}, check(p, 'use', 'Use')), h('td', { style: 'min-width:130px' }, textIn(p, 'id', 'Pile ID')), h('td', { style: 'min-width:125px' }, select(p, 'mode', [['stress', 'Stress class'], ['loads', 'Entered loads']], 'Loads from', draw)),
         load('wl', 'Working load'), load('c1', 'DA1-1 compression'), load('c2', 'DA1-2 compression'), h('td', {}, numIn(p, 't1', 'DA1-1 tension')), h('td', {}, numIn(p, 't2', 'DA1-2 tension')), h('td', {}, numIn(p, 'col', 'COL RL')), h('td', {}, numIn(p, 'fel', 'FEL RL')), h('td', {}, numIn(p, 'shaftFactor', 'Shaft factor')),
         h('td', {}, h('button', { class: 'quiet', onclick: () => { P.piles.splice(P.piles.indexOf(p), 1); changed(); draw(); } }, 'Remove')), h('td', { style: 'min-width:260px' }, loads));
     };
     return h('section', { class: 'panel' }, h('h2', {}, 'Pile types'),
-      h('p', { class: 'muted' }, 'ID form: BP<diameter mm>[class letter][T][G<number>][-S]. T = tension pile, G = group, -S = no positive shaft friction above FEL. Example: BP1800AG1-S.'),
+      h('p', { class: 'muted' }, 'ID form: ' + PL.ID_FORM + '. Types: ' + Object.entries(PL.PILE_TYPES).map(([k, v]) => k + ' = ' + v).join(', ') + '. T = tension pile, G = group, -S = no positive shaft friction above FEL. Example: BP1800AG1-S.'),
       h('p', { class: 'muted' }, 'Shaft factor reduces positive shaft friction, for example for group effect. It is entered by the engineer; 1.0 means no reduction.'),
       h('div', { class: 'scroll' }, h('table', { class: 'edit piles' }, h('thead', {}, h('tr', {}, cols.map(x => h('th', {}, x)))), h('tbody', {}, P.piles.map(row)))),
       h('button', { style: 'margin-top:8px', class: P.piles.length ? '' : 'primary', onclick: () => { P.piles.push(PL.newPile()); changed(); draw(); } }, 'Add pile type'));
@@ -2901,7 +2906,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
   function buildReport() {
     const pick = [0, 1, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 22, 23, 24, 25, 26, 27, 28], { rows } = resultRows(), notes = rows.filter(r => r[29]);
     const t = PL.socketColumns(pick.map(i => COLS[i]), rows.map(r => pick.map(i => i === 7 && r[2] !== 'OK' ? r[2] : r[i])), pick.indexOf(27));
-    $('report').replaceChildren(h('h1', {}, 'Bored pile length summary'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB')].filter(Boolean).join(' | ')), P.info.notes && h('p', {}, P.info.notes),
+    $('report').replaceChildren(h('h1', {}, 'Pile length summary'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB')].filter(Boolean).join(' | ')), P.info.notes && h('p', {}, P.info.notes),
       h('table', {}, h('thead', {}, h('tr', {}, t.head.map(x => h('th', {}, T(x))))), h('tbody', {}, t.rows.map(r => h('tr', {}, r.map(x => h('td', {}, x)))))),
       h('h3', {}, 'Design basis'), h('ul', {}, basis().map(x => h('li', {}, basisText(x)))), ...(notes.length ? [h('h3', {}, 'Remarks'), h('ul', {}, notes.map(r => h('li', {}, r[0] + ' / ' + r[1] + ': ', T(r[29]))))] : []));
   }

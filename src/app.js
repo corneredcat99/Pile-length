@@ -257,14 +257,14 @@
   function pileScreen() {
     const cols = ['Use', 'Pile ID', 'Loads from', 'Working load (kN)', 'DA1-1 comp. (kN)', 'DA1-2 comp. (kN)', 'DA1-1 tension (kN)', 'DA1-2 tension (kN)', 'COL RL (blank = borehole)', 'FEL RL (-S only)', 'Shaft factor', '', ''];
     const row = p => {
-      const loads = live(() => { try { const r = PL.resolvePile(P, p); return [h('span', { class: 'msg muted' }, 'D = ' + fix(r.diameter * 1000, 0) + ' mm, class ' + r.cls + (r.tension ? ', tension' : '') + (r.group ? ', group ' + r.group : '') + (r.exclude ? ', no positive friction above FEL' : '')), r.warnings.map(w => h('div', { class: 'msg wrn' }, w))]; } catch (e) { return h('span', { class: 'msg err' }, e.message); } });
+      const loads = live(() => { try { const r = PL.resolvePile(P, p); return [h('span', { class: 'msg muted' }, r.typeName.charAt(0).toUpperCase() + r.typeName.slice(1) + ', D = ' + fix(r.diameter * 1000, 0) + ' mm, class ' + r.cls + (r.tension ? ', tension' : '') + (r.group ? ', group ' + r.group : '') + (r.exclude ? ', no positive friction above FEL' : '')), r.warnings.map(w => h('div', { class: 'msg wrn' }, w))]; } catch (e) { return h('span', { class: 'msg err' }, e.message); } });
       const load = (k, l) => h('td', {}, p.mode === 'loads' ? numIn(p, k, l) : live(() => { try { return h('div', { class: 'num', style: 'padding:0 8px' }, kN(PL.resolvePile(P, Object.assign({}, p, { t1: '', t2: '', id: p.id.replace(/T(?=(G\d+)?(-S)?$)/i, '') }))[k])); } catch (e) { return '-'; } }));
       return h('tr', {}, h('td', {}, check(p, 'use', 'Use')), h('td', { style: 'min-width:130px' }, textIn(p, 'id', 'Pile ID')), h('td', { style: 'min-width:125px' }, select(p, 'mode', [['stress', 'Stress class'], ['loads', 'Entered loads']], 'Loads from', draw)),
         load('wl', 'Working load'), load('c1', 'DA1-1 compression'), load('c2', 'DA1-2 compression'), h('td', {}, numIn(p, 't1', 'DA1-1 tension')), h('td', {}, numIn(p, 't2', 'DA1-2 tension')), h('td', {}, numIn(p, 'col', 'COL RL')), h('td', {}, numIn(p, 'fel', 'FEL RL')), h('td', {}, numIn(p, 'shaftFactor', 'Shaft factor')),
         h('td', {}, h('button', { class: 'quiet', onclick: () => { P.piles.splice(P.piles.indexOf(p), 1); changed(); draw(); } }, 'Remove')), h('td', { style: 'min-width:260px' }, loads));
     };
     return h('section', { class: 'panel' }, h('h2', {}, 'Pile types'),
-      h('p', { class: 'muted' }, 'ID form: BP<diameter mm>[class letter][T][G<number>][-S]. T = tension pile, G = group, -S = no positive shaft friction above FEL. Example: BP1800AG1-S.'),
+      h('p', { class: 'muted' }, 'ID form: ' + PL.ID_FORM + '. Types: ' + Object.entries(PL.PILE_TYPES).map(([k, v]) => k + ' = ' + v).join(', ') + '. T = tension pile, G = group, -S = no positive shaft friction above FEL. Example: BP1800AG1-S.'),
       h('p', { class: 'muted' }, 'Shaft factor reduces positive shaft friction, for example for group effect. It is entered by the engineer; 1.0 means no reduction.'),
       h('div', { class: 'scroll' }, h('table', { class: 'edit piles' }, h('thead', {}, h('tr', {}, cols.map(x => h('th', {}, x)))), h('tbody', {}, P.piles.map(row)))),
       h('button', { style: 'margin-top:8px', class: P.piles.length ? '' : 'primary', onclick: () => { P.piles.push(PL.newPile()); changed(); draw(); } }, 'Add pile type'));
@@ -428,7 +428,7 @@
   function buildReport() {
     const pick = [0, 1, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 22, 23, 24, 25, 26, 27, 28], { rows } = resultRows(), notes = rows.filter(r => r[29]);
     const t = PL.socketColumns(pick.map(i => COLS[i]), rows.map(r => pick.map(i => i === 7 && r[2] !== 'OK' ? r[2] : r[i])), pick.indexOf(27));
-    $('report').replaceChildren(h('h1', {}, 'Bored pile length summary'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB')].filter(Boolean).join(' | ')), P.info.notes && h('p', {}, P.info.notes),
+    $('report').replaceChildren(h('h1', {}, 'Pile length summary'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB')].filter(Boolean).join(' | ')), P.info.notes && h('p', {}, P.info.notes),
       h('table', {}, h('thead', {}, h('tr', {}, t.head.map(x => h('th', {}, T(x))))), h('tbody', {}, t.rows.map(r => h('tr', {}, r.map(x => h('td', {}, x)))))),
       h('h3', {}, 'Design basis'), h('ul', {}, basis().map(x => h('li', {}, basisText(x)))), ...(notes.length ? [h('h3', {}, 'Remarks'), h('ul', {}, notes.map(r => h('li', {}, r[0] + ' / ' + r[1] + ': ', T(r[29]))))] : []));
   }

@@ -192,7 +192,7 @@
     const note = lay.k ? 'Horizontal distances to scale; levels drawn ' + (v / lay.k).toFixed(1) + ' times larger.' : 'Equal spacing, not to scale. Distances are between neighbouring boreholes.';
     let kx = 48; const ky = H - 30, item = (mark, w, t) => { kids.push(...mark(kx), h('text', { x: kx + w + 6, y: ky + 4 }, t)); kx += w + 6 + t.length * 5.6 + 18; };
     if (rows.some(r => r.pile && !r.pile.bad)) {
-      item(a => [h('rect', { x: a, y: ky - 7, width: 8, height: 14, fill: '#56636a' })], 8, 'Bored pile, COL to toe');
+      item(a => [h('rect', { x: a, y: ky - 7, width: 8, height: 14, fill: '#56636a' })], 8, 'Pile, COL to toe');
       if (rows.some(r => r.c && r.pile && !r.pile.bad && r.pile.toe < r.c.end - 1e-6)) item(a => [h('rect', { x: a, y: ky - 7, width: 8, height: 14, fill: '#fff', stroke: '#56636a', 'stroke-dasharray': '3 2' })], 8, 'Pile in assumed ground below the log');
     }
     item(a => [h('line', { x1: a, x2: a + 16, y1: ky, y2: ky, stroke: INK, 'stroke-width': 1.4 }), h('circle', { cx: a + 8, cy: ky, r: 3, fill: INK })], 16, 'SPT N used for the layer');
