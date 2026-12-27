@@ -93,7 +93,7 @@
       live(() => box('err', PL.settingsProblems(P))),
       h('div', { class: 'board' },
         h('section', { class: 'panel full' }, h('h2', {}, 'Project'),
-          h('div', { class: 'info' }, [['site', 'Site'], ['job', 'Job no.'], ['designer', 'Designer'], ['notes', 'Notes']].map(([k, l]) => h('label', {}, l, textIn(P.info, k, l))))),
+          h('div', { class: 'job-info' }, [['site', 'Site'], ['job', 'Job no.'], ['designer', 'Designer'], ['notes', 'Notes']].map(([k, l]) => h('label', {}, l, textIn(P.info, k, l))))),
         h('section', { class: 'panel factors-card' }, h('h2', {}, 'Target UR and factors'), factorTable()),
         h('section', { class: 'panel' }, h('h2', {}, 'Length search'),
           field('Length step (m)', numIn(P.search, 'step', 'Length step')), field('Minimum length (m)', numIn(P.search, 'min', 'Minimum length')),

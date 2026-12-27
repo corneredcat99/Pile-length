@@ -20,7 +20,7 @@
 html { scrollbar-gutter: stable; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
 h1 { font-size: 17px; margin: 0; } h2 { font-size: 16px; margin: 0 0 10px; } h3 { font-size: 14px; margin: 18px 0 6px; }
-p { margin: 0 0 8px; max-width: 75ch; }
+p { margin: 0 0 8px; }
 .sym { text-transform: none; white-space: nowrap; } sub { font-size: 75%; line-height: 0; vertical-align: baseline; position: relative; bottom: -.25em; margin-left: .5px; }
 .muted { color: var(--ink-2); } .num { text-align: right; font-variant-numeric: tabular-nums; }
 header.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; background: var(--surface); border-bottom: 1px solid var(--line); padding: 10px var(--side); position: sticky; top: 0; z-index: 5; }
@@ -37,9 +37,9 @@ main { padding: 18px var(--side) 60px; }
 .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(330px, 100%), 1fr)); gap: 16px; align-items: start; } .cols .panel { margin: 0; }
 /* Project page. Cards in a row share top and bottom edges; a card with a growing table stretches its row, never a gap in the next. */
 .board { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; } .board > .panel { margin: 0; min-width: 0; } .board > .full { grid-column: 1 / -1; } .board .field { grid-template-columns: 1fr 134px; }
-.info, .parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 32px; } .info label { font-size: 12.5px; color: var(--ink-2); } .parts h3 { margin-top: 4px; }
-@media (min-width: 700px) { .board, .info, .parts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .factors-card, .nsf-card, .classes-card { grid-column: span 2; } }
-@media (min-width: 1000px) { .board, .parts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .info { grid-template-columns: repeat(4, minmax(0, 1fr)); } .factors-card, .nsf-card { grid-column: span 3; } .classes-card { grid-column: auto; } }
+.job-info, .parts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px 32px; } .job-info label { font-size: 12.5px; color: var(--ink-2); } .parts h3 { margin-top: 4px; }
+@media (min-width: 700px) { .board, .job-info, .parts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .factors-card, .nsf-card, .classes-card { grid-column: span 2; } }
+@media (min-width: 1000px) { .board, .parts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .job-info { grid-template-columns: repeat(4, minmax(0, 1fr)); } .factors-card, .nsf-card { grid-column: span 3; } .classes-card { grid-column: auto; } }
 @media (min-width: 1450px) { .board { grid-template-columns: repeat(4, minmax(0, 1fr)); } .factors-card { grid-column: span 2; } }
 table.edit.wide, table.factors { width: 100%; } table.factors th:not(:first-child) { width: 18%; } table.sets th:first-child { width: 15%; } .factors span { padding-right: 8px; }
 @media (min-width: 1000px) { .halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; } } .halves .field { max-width: 460px; } th.mid { text-align: center; }
@@ -105,7 +105,7 @@ th { font-weight: 500; font-size: 12px; border-bottom: 1px solid var(--ink); }
 .checks { list-style: none; padding: 0 !important; margin: 6px 0 0 !important; } .checks li { display: flex; justify-content: space-between; gap: 8px; align-items: start; padding: 3px 0; } .checks label { display: flex; gap: 8px; align-items: start; } .checks input { flex: none; margin-top: 2px; }
 .okt { color: var(--good); } button:disabled { opacity: .6; cursor: default; } button.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); } summary { cursor: pointer; }
 @media (max-width: 1150px) { .review { grid-template-columns: minmax(0, 1fr); } .review > nav { max-height: 200px; } }
-.review table.edit select { min-width: 84px; } .review table.edit input:not([type=checkbox]) { min-width: 74px; }
+.review table.edit { width: 100%; } .review table.edit td.msg { width: 50%; } .review table.edit select { min-width: 84px; } .review table.edit input:not([type=checkbox]) { min-width: 74px; }
 table.edit select { min-width: 78px; } .panel > .field:not(.wide) { max-width: 460px; }
 .planview { display: grid; grid-template-columns: minmax(420px, min(66%, (100vh - 270px) * 1.53)) minmax(220px, 1fr); gap: 16px; align-items: start; } .planview svg { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; cursor: grab; user-select: none; -webkit-user-select: none; } .pt { cursor: pointer; }
 .checks-table td.verdict { min-width: 118px; } .checks-table input::placeholder { color: #6b757d; font-style: italic; }
@@ -113,7 +113,7 @@ dialog.ask { border: 1px solid var(--line); border-radius: 10px; padding: 20px 2
 dialog.ask p, dialog.ask li { color: var(--ink-2); overflow-wrap: anywhere; } dialog.ask ul { margin: 0 0 8px; padding-left: 18px; } .ask-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; } .ask-buttons button { padding: 7px 14px; }
 button.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
 @media (prefers-reduced-motion: no-preference) { dialog.ask[open] { animation: ask-in .12s ease-out; } @keyframes ask-in { from { opacity: 0; transform: translateY(6px); } } }
-table.batch td { vertical-align: top; } table.batch td.msg { min-width: 220px; max-width: 420px; }
+table.batch td { vertical-align: top; } table.batch td.msg { min-width: 220px; }
 .map { min-width: 0; } .map svg:focus:not(:focus-visible), .map .pt:focus:not(:focus-visible) { outline: none; } .maptools { display: flex; gap: 6px; margin-bottom: 8px; } .maptools button { background: #fff; min-width: 36px; }
 .ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, max-content)); gap: 4px 14px; } .ticks label { white-space: normal; } .ticks input, .showlist input { flex: none; }
 label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap; } label.inline select { width: auto; } .scroll > svg { display: block; margin: 0 auto; }
@@ -2566,7 +2566,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
       live(() => box('err', PL.settingsProblems(P))),
       h('div', { class: 'board' },
         h('section', { class: 'panel full' }, h('h2', {}, 'Project'),
-          h('div', { class: 'info' }, [['site', 'Site'], ['job', 'Job no.'], ['designer', 'Designer'], ['notes', 'Notes']].map(([k, l]) => h('label', {}, l, textIn(P.info, k, l))))),
+          h('div', { class: 'job-info' }, [['site', 'Site'], ['job', 'Job no.'], ['designer', 'Designer'], ['notes', 'Notes']].map(([k, l]) => h('label', {}, l, textIn(P.info, k, l))))),
         h('section', { class: 'panel factors-card' }, h('h2', {}, 'Target UR and factors'), factorTable()),
         h('section', { class: 'panel' }, h('h2', {}, 'Length search'),
           field('Length step (m)', numIn(P.search, 'step', 'Length step')), field('Minimum length (m)', numIn(P.search, 'min', 'Minimum length')),
