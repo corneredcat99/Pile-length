@@ -105,6 +105,8 @@ dialog.ask { border: 1px solid var(--line); border-radius: 10px; padding: 20px 2
 dialog.ask p, dialog.ask li { color: var(--ink-2); overflow-wrap: anywhere; } dialog.ask ul { margin: 0 0 8px; padding-left: 18px; } .ask-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; } .ask-buttons button { padding: 7px 14px; }
 button.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
 @media (prefers-reduced-motion: no-preference) { dialog.ask[open] { animation: ask-in .12s ease-out; } @keyframes ask-in { from { opacity: 0; transform: translateY(6px); } } }
+table.partial { width: 100%; border: 1px solid var(--ink); } .partial th, .partial td { padding: 4px 8px; border: 1px solid var(--line); } .partial thead th, .partial .num { text-align: center; } .partial thead th, .partial tbody th { color: var(--ink); background: var(--bg); } .partial tbody th { vertical-align: middle; }
+.partial .edge { border-left: 2px solid var(--ink-2); } .partial thead tr:last-child th, .partial thead th[rowspan="3"], .partial tbody th, .partial tbody tr:last-child td { border-bottom: 1px solid var(--ink); }
 table.batch td { vertical-align: top; } table.batch td.msg { min-width: 220px; }
 .map { min-width: 0; } .map svg:focus:not(:focus-visible), .map .pt:focus:not(:focus-visible) { outline: none; } .maptools { display: flex; gap: 6px; margin-bottom: 8px; } .maptools button { background: #fff; min-width: 36px; }
 .ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, max-content)); gap: 4px 14px; } .ticks label { white-space: normal; } .ticks input, .showlist input { flex: none; }

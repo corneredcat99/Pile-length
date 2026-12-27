@@ -61,6 +61,27 @@
       h('tbody', {}, PL.CASES.map(c => h('tr', {}, h('td', {}, c.name), h('td', {}, numIn(P.targets, c.key, 'Target UR ' + c.name)),
         rows[c.key].map((k, i) => h('td', { class: 'num' }, !k ? h('span', { class: 'muted', title: 'Does not apply' }, '\u2013') : numIn(f, k, names[i] + ' ' + c.name))))))));
   }
+  // Partial factors to look up while typing the factors. Reference only: nothing here is read by the calculation.
+  // Values run A1 M1 R1 | A2 M1 M2 R4 (without explicit SLS verification) | A2 M1 M2 R4 (with it).
+  const PARTIAL = [
+    ['Action', [['Permanent', 'Unfav.', '1.35,,,1.00,,,,1.00,,,'], ['', 'Fav.', '1.00,,,1.00,,,,1.00,,,'], ['Variable', 'Unfav.', '1.50,,,1.30,,,,1.30,,,']]],
+    ['Soil', [["tan φ'", '', ',1.00,,,1.00,1.25,,,1.00,1.25,'], ["c'", '', ',1.00,,,1.00,1.25,,,1.00,1.25,'], ['cu', '', ',1.00,,,1.00,1.40,,,1.00,1.40,'], ['Unit weight', '', ',1.00,,,1.00,1.00,,,1.00,1.00,']]],
+    ['Driven piles', [['Base', '', ',,1.00,,,,1.70,,,,1.50'], ['Shaft', '', ',,1.00,,,,1.50,,,,1.30'], ['Total', '', ',,1.00,,,,1.70,,,,1.50'], ['Shaft in tension', '', ',,1.00,,,,2.00,,,,1.70']]],
+    ['Bored piles and CFA', [['Base', '', ',,1.00,,,,2.00,,,,1.70'], ['Shaft', '', ',,1.00,,,,1.60,,,,1.40'], ['Total', '', ',,1.00,,,,2.00,,,,1.70'], ['Shaft in tension', '', ',,1.00,,,,2.00,,,,1.70']]]
+  ];
+  let partialOpen = false;
+  function partialFactors() {
+    const edge = i => i === 0 || i === 3 || i === 7 ? ' edge' : '', label = () => (partialOpen ? 'Hide' : 'Show') + ' partial factor table';
+    const body = h('div', { id: 'partial-factors', hidden: !partialOpen }, h('h3', {}, 'Summary of partial factors (NA to SS EN 1997-1:2010)'),
+      h('p', { class: 'muted msg' }, 'For reference only. Type the values you need in the table above: R1 for DA1-1, R4 for DA1-2.'),
+      h('div', { class: 'scroll' }, h('table', { class: 'partial' }, h('thead', {},
+        h('tr', {}, h('th', { colspan: 3, rowspan: 3 }), h('th', { colspan: 3, rowspan: 2, class: 'edge' }, 'Combination 1'), h('th', { colspan: 8, class: 'edge' }, 'Combination 2')),
+        h('tr', {}, h('th', { colspan: 4, class: 'edge' }, 'Without explicit verification of SLS'), h('th', { colspan: 4, class: 'edge' }, 'With explicit verification of SLS')),
+        h('tr', {}, 'A1 M1 R1 A2 M1 M2 R4 A2 M1 M2 R4'.split(' ').map((x, i) => h('th', { class: 'num' + edge(i) }, x)))),
+        PARTIAL.map(([group, rows]) => h('tbody', {}, rows.map(([name, sub, v], i) => h('tr', {}, !i && h('th', { rowspan: rows.length, scope: 'rowgroup' }, group), h('td', { colspan: sub ? 1 : 2 }, T(name)), sub && h('td', {}, sub), v.split(',').map((x, k) => h('td', { class: 'num' + edge(k) }, x)))))))));
+    const btn = h('button', { 'aria-expanded': String(partialOpen), 'aria-controls': 'partial-factors', onclick: () => { partialOpen = !partialOpen; body.hidden = !partialOpen; btn.textContent = label(); btn.setAttribute('aria-expanded', String(partialOpen)); } }, label());
+    return [h('div', { class: 'toolbar', style: 'margin:10px 0 0' }, btn), body];
+  }
   // Method choice and its values by soil.
   function nsfMethod() {
     const f = P.factors, s = P.nsf, alpha = s.type === 'alpha', key = alpha ? 'cu' : 'beta', name = alpha ? 'cu (kPa)' : 'Beta';
@@ -94,7 +115,7 @@
       h('div', { class: 'board' },
         h('section', { class: 'panel full' }, h('h2', {}, 'Project'),
           h('div', { class: 'job-info' }, [['site', 'Site'], ['job', 'Job no.'], ['designer', 'Designer'], ['notes', 'Notes']].map(([k, l]) => h('label', {}, l, textIn(P.info, k, l))))),
-        h('section', { class: 'panel factors-card' }, h('h2', {}, 'Target UR and factors'), factorTable()),
+        h('section', { class: 'panel factors-card' }, h('h2', {}, 'Target UR and factors'), factorTable(), partialFactors()),
         h('section', { class: 'panel' }, h('h2', {}, 'Length search'),
           field('Length step (m)', numIn(P.search, 'step', 'Length step')), field('Minimum length (m)', numIn(P.search, 'min', 'Minimum length')),
           field('Limit on total length (m, optional)', numIn(P.search, 'maxTotal', 'Limit on total length')),

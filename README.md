@@ -5,7 +5,7 @@ Open the app: https://corneredcat99.github.io/Pile-length/
 To use it offline, download `dist/PileLength.html` and open it in Edge or Chrome. The app sends nothing out.
 
 ## Use
-1. **Project:** check the design parameter set, model factors, target UR and stress classes.
+1. **Project:** check the design parameter set, model factors, target UR and stress classes. *Show partial factor table* opens the NA to SS EN 1997-1:2010 factors to look up while typing; it is reference only.
 2. **Boreholes:** read them from log PDFs (below), type them, paste from Excel, or use *Import workbook* (BP Design Rev31 layout; macros are never run).
 3. **Pile types:** enter IDs, COL, FEL and tension loads.
 4. **Results:** select a cell to see the checks behind it, then export CSV or print.

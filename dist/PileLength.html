@@ -113,6 +113,8 @@ dialog.ask { border: 1px solid var(--line); border-radius: 10px; padding: 20px 2
 dialog.ask p, dialog.ask li { color: var(--ink-2); overflow-wrap: anywhere; } dialog.ask ul { margin: 0 0 8px; padding-left: 18px; } .ask-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; } .ask-buttons button { padding: 7px 14px; }
 button.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
 @media (prefers-reduced-motion: no-preference) { dialog.ask[open] { animation: ask-in .12s ease-out; } @keyframes ask-in { from { opacity: 0; transform: translateY(6px); } } }
+table.partial { width: 100%; border: 1px solid var(--ink); } .partial th, .partial td { padding: 4px 8px; border: 1px solid var(--line); } .partial thead th, .partial .num { text-align: center; } .partial thead th, .partial tbody th { color: var(--ink); background: var(--bg); } .partial tbody th { vertical-align: middle; }
+.partial .edge { border-left: 2px solid var(--ink-2); } .partial thead tr:last-child th, .partial thead th[rowspan="3"], .partial tbody th, .partial tbody tr:last-child td { border-bottom: 1px solid var(--ink); }
 table.batch td { vertical-align: top; } table.batch td.msg { min-width: 220px; }
 .map { min-width: 0; } .map svg:focus:not(:focus-visible), .map .pt:focus:not(:focus-visible) { outline: none; } .maptools { display: flex; gap: 6px; margin-bottom: 8px; } .maptools button { background: #fff; min-width: 36px; }
 .ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, max-content)); gap: 4px 14px; } .ticks label { white-space: normal; } .ticks input, .showlist input { flex: none; }
@@ -2539,6 +2541,27 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
       h('tbody', {}, PL.CASES.map(c => h('tr', {}, h('td', {}, c.name), h('td', {}, numIn(P.targets, c.key, 'Target UR ' + c.name)),
         rows[c.key].map((k, i) => h('td', { class: 'num' }, !k ? h('span', { class: 'muted', title: 'Does not apply' }, '\u2013') : numIn(f, k, names[i] + ' ' + c.name))))))));
   }
+  // Partial factors to look up while typing the factors. Reference only: nothing here is read by the calculation.
+  // Values run A1 M1 R1 | A2 M1 M2 R4 (without explicit SLS verification) | A2 M1 M2 R4 (with it).
+  const PARTIAL = [
+    ['Action', [['Permanent', 'Unfav.', '1.35,,,1.00,,,,1.00,,,'], ['', 'Fav.', '1.00,,,1.00,,,,1.00,,,'], ['Variable', 'Unfav.', '1.50,,,1.30,,,,1.30,,,']]],
+    ['Soil', [["tan φ'", '', ',1.00,,,1.00,1.25,,,1.00,1.25,'], ["c'", '', ',1.00,,,1.00,1.25,,,1.00,1.25,'], ['cu', '', ',1.00,,,1.00,1.40,,,1.00,1.40,'], ['Unit weight', '', ',1.00,,,1.00,1.00,,,1.00,1.00,']]],
+    ['Driven piles', [['Base', '', ',,1.00,,,,1.70,,,,1.50'], ['Shaft', '', ',,1.00,,,,1.50,,,,1.30'], ['Total', '', ',,1.00,,,,1.70,,,,1.50'], ['Shaft in tension', '', ',,1.00,,,,2.00,,,,1.70']]],
+    ['Bored piles and CFA', [['Base', '', ',,1.00,,,,2.00,,,,1.70'], ['Shaft', '', ',,1.00,,,,1.60,,,,1.40'], ['Total', '', ',,1.00,,,,2.00,,,,1.70'], ['Shaft in tension', '', ',,1.00,,,,2.00,,,,1.70']]]
+  ];
+  let partialOpen = false;
+  function partialFactors() {
+    const edge = i => i === 0 || i === 3 || i === 7 ? ' edge' : '', label = () => (partialOpen ? 'Hide' : 'Show') + ' partial factor table';
+    const body = h('div', { id: 'partial-factors', hidden: !partialOpen }, h('h3', {}, 'Summary of partial factors (NA to SS EN 1997-1:2010)'),
+      h('p', { class: 'muted msg' }, 'For reference only. Type the values you need in the table above: R1 for DA1-1, R4 for DA1-2.'),
+      h('div', { class: 'scroll' }, h('table', { class: 'partial' }, h('thead', {},
+        h('tr', {}, h('th', { colspan: 3, rowspan: 3 }), h('th', { colspan: 3, rowspan: 2, class: 'edge' }, 'Combination 1'), h('th', { colspan: 8, class: 'edge' }, 'Combination 2')),
+        h('tr', {}, h('th', { colspan: 4, class: 'edge' }, 'Without explicit verification of SLS'), h('th', { colspan: 4, class: 'edge' }, 'With explicit verification of SLS')),
+        h('tr', {}, 'A1 M1 R1 A2 M1 M2 R4 A2 M1 M2 R4'.split(' ').map((x, i) => h('th', { class: 'num' + edge(i) }, x)))),
+        PARTIAL.map(([group, rows]) => h('tbody', {}, rows.map(([name, sub, v], i) => h('tr', {}, !i && h('th', { rowspan: rows.length, scope: 'rowgroup' }, group), h('td', { colspan: sub ? 1 : 2 }, T(name)), sub && h('td', {}, sub), v.split(',').map((x, k) => h('td', { class: 'num' + edge(k) }, x)))))))));
+    const btn = h('button', { 'aria-expanded': String(partialOpen), 'aria-controls': 'partial-factors', onclick: () => { partialOpen = !partialOpen; body.hidden = !partialOpen; btn.textContent = label(); btn.setAttribute('aria-expanded', String(partialOpen)); } }, label());
+    return [h('div', { class: 'toolbar', style: 'margin:10px 0 0' }, btn), body];
+  }
   // Method choice and its values by soil.
   function nsfMethod() {
     const f = P.factors, s = P.nsf, alpha = s.type === 'alpha', key = alpha ? 'cu' : 'beta', name = alpha ? 'cu (kPa)' : 'Beta';
@@ -2572,7 +2595,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
       h('div', { class: 'board' },
         h('section', { class: 'panel full' }, h('h2', {}, 'Project'),
           h('div', { class: 'job-info' }, [['site', 'Site'], ['job', 'Job no.'], ['designer', 'Designer'], ['notes', 'Notes']].map(([k, l]) => h('label', {}, l, textIn(P.info, k, l))))),
-        h('section', { class: 'panel factors-card' }, h('h2', {}, 'Target UR and factors'), factorTable()),
+        h('section', { class: 'panel factors-card' }, h('h2', {}, 'Target UR and factors'), factorTable(), partialFactors()),
         h('section', { class: 'panel' }, h('h2', {}, 'Length search'),
           field('Length step (m)', numIn(P.search, 'step', 'Length step')), field('Minimum length (m)', numIn(P.search, 'min', 'Minimum length')),
           field('Limit on total length (m, optional)', numIn(P.search, 'maxTotal', 'Limit on total length')),
