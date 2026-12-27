@@ -310,6 +310,10 @@
   }
   function pileSub(p) { try { const r = PL.resolvePile(P, p); return h('div', { class: 'msg muted', style: 'font-weight:400' }, 'WL ' + kN(r.wl) + ' kN' + (P.showStress && r.stress !== null ? ', ' + r.stress + ' MPa' : '')); } catch (e) { return null; } }
 
+  // Socket length in each type of competent ground, never one lumped figure.
+  const socketRows = r => r.embed.length ? r.embed.map(x => ['Socket in ' + x.name, m2(x.length) + ' m']) : [['Socket in competent rock', 'None']];
+  const socketNeed = s => (s.status === 'Too short' ? 'Only ' + m2(s.length) + ' m' + (s.grades.length > 1 ? ' in ' + s.grades.join(' + ') : '') + ', needs ' : 'Needs ') + m2(s.required) + ' m' + (s.status === 'OK' ? ' in ' + s.grades.join(' + ') : '');
+
   // Beside the case detail: the governing UR, the outcome and every check in one list.
   function checkSummary(c) {
     const r = c.result, k = P.checks, s = r.socket, cases = PL.CASES.filter(x => r.share[x.key] !== undefined), top = cases.reduce((a, b) => r.share[b.key] > r.share[a.key] ? b : a);
@@ -319,7 +323,8 @@
       h('div', { class: 'verdict-line' }, h('span', { class: 'huge ' + (blocked ? '' : tone) }, URtext(r.util[top.key])), h('div', {}, h('strong', { class: tone }, pass ? 'PASS' : c.status === 'target' ? 'ABOVE TARGET' : 'FAIL'), h('div', { class: 'msg muted' }, blocked ? 'Highest UR' : 'Governing UR'), h('div', { class: 'msg muted' }, top.name))),
       blocked && h('p', { class: 'msg err' }, r.governing + ' not met.'),
       h('ul', {}, cases.map(x => row(x.name, 'Target UR ' + P.targets[x.key], URtext(r.util[x.key]), r.share[x.key] <= 1 + 1e-6, r.governing === x.name)),
-        row('Rock socket', s.required === null ? 'No length required' : m2(s.length) + ' m, needs ' + m2(s.required) + ' m', s.status, s.required === null ? null : s.status === 'OK', r.governing === 'Rock socket'),
+        socketRows(r).map(([name, v]) => row(name, null, v, null)),
+        row('Rock socket check', s.required === null ? 'No length required' : socketNeed(s), s.status, s.required === null ? null : s.status === 'OK', r.governing === 'Rock socket'),
         PL.num(k.minRock) > 0 && row('Rock penetration', m2(r.rock) + ' m, needs ' + m2(PL.num(k.minRock)) + ' m', r.rock + 1e-6 >= k.minRock ? 'OK' : 'Too short', r.rock + 1e-6 >= k.minRock, r.governing === 'Rock penetration'),
         k.founding !== 'Any' && row('Founding grade', 'Toe in ' + r.toeLayer.grade + ', needs ' + k.founding, r.governing === 'Founding grade' ? 'Not met' : 'OK', r.governing !== 'Founding grade', r.governing === 'Founding grade')));
   }
@@ -339,7 +344,7 @@
         h('div', {}, h('h3', {}, 'Demand cases'), h('div', { class: 'scroll' }, h('table', {}, th(['Case', 'MF', 'Demand (kN)', 'Resistance (kN)', 'UR', 'Target', '']),
           h('tbody', {}, PL.CASES.filter(k => r.util[k.key] !== undefined).map(k => h('tr', {}, h('td', {}, k.name), h('td', { class: 'num' }, { c1: P.factors.mfC1, c2: P.factors.mfC2, t1: P.factors.mfT1, t2: P.factors.mfT2 }[k.key] || '-'), h('td', { class: 'num' }, kN(p[k.demand])), h('td', { class: 'num' }, kN(r.R[k.key])), h('td', { class: 'num' }, URtext(r.util[k.key])), h('td', { class: 'num' }, P.targets[k.key]), h('td', { class: 'num' }, ok(r.share[k.key] <= 1 + 1e-6)))))))),
         h('div', {}, h('h3', {}, 'Components'), h('table', {}, h('tbody', {},
-          [['Shaft, Qs', kN(r.Qs) + ' kN'], ['Base, Qb', kN(r.Qb) + ' kN (qb ' + kN(r.qb) + ' kPa' + (r.baseLimit ? ' from ' + r.baseLimit.from : '') + ')'], ['NSF (mobilised, unfactored)', kN(r.NSF) + ' kN'], ['Perimeter / base area', fix(p.perimeter, 3) + ' m / ' + fix(p.area, 3) + ' m2'], ['Rock penetration', m2(r.rock) + ' m'], ['Rock socket', s.required === null ? s.status : m2(s.length) + ' m, needs ' + m2(s.required) + ' m: ' + s.status], c.previous && ['One step shorter (' + fix(c.previous.L, 1) + ' m)', 'fails: ' + c.previous.governing], c.other && [(c.check ? 'Shortest that works by ' : 'Length by ') + c.other.method + ' NSF stress method', c.other.L === null ? 'no solution' : fix(c.other.L, 1) + ' m']].filter(Boolean).map(x => h('tr', {}, h('td', {}, T(x[0])), h('td', { class: 'num' }, T(x[1])))))))),
+          [['Shaft, Qs', kN(r.Qs) + ' kN'], ['Base, Qb', kN(r.Qb) + ' kN (qb ' + kN(r.qb) + ' kPa' + (r.baseLimit ? ' from ' + r.baseLimit.from : '') + ')'], ['NSF (mobilised, unfactored)', kN(r.NSF) + ' kN'], ['Perimeter / base area', fix(p.perimeter, 3) + ' m / ' + fix(p.area, 3) + ' m2'], ...socketRows(r), ['Rock socket check', s.required === null ? s.status : socketNeed(s) + ': ' + s.status], c.previous && ['One step shorter (' + fix(c.previous.L, 1) + ' m)', 'fails: ' + c.previous.governing], c.other && [(c.check ? 'Shortest that works by ' : 'Length by ') + c.other.method + ' NSF stress method', c.other.L === null ? 'no solution' : fix(c.other.L, 1) + ' m']].filter(Boolean).map(x => h('tr', {}, h('td', {}, T(x[0])), h('td', { class: 'num' }, T(x[1])))))))),
       h('div', { class: c.trials.length > 0 ? 'pair' : '' }, c.trials.length > 0 && h('div', {}, h('h3', {}, 'Reached UR / target UR against pile length'), chart(c)),
       h('div', {}, h('h3', {}, 'Layers at this length'), h('div', { class: 'scroll' }, h('table', {}, th(['From RL', 'To RL', 'Grade', 'N', 'fs (kPa)', 'Length (m)', 'Counted for Qs (m)', 'Qs (kN)', "sv' (kPa)", P.nsf.type === 'alpha' ? 'cu (kPa)' : 'Beta', 'NSF (kPa)', 'NSF (kN)']),
         h('tbody', {}, r.rows.map(x => { const l = x.layer, n = v => h('td', { class: 'num' }, v); return h('tr', { class: l.assumed ? 'assumed' : '' }, h('td', {}, m2(l.top)), n(m2(l.top - x.length)), n(l.grade + (l.assumed ? ' (assumed)' : '')), h('td', { class: 'num' }, l.nLogged + (l.capped ? ' (' + l.n + ' used)' : ''), l.changed && h('div', { class: 'msg wrn' }, T([l.fsFrom && 'fs from ' + fromRow(l.fsFrom), l.qbFrom && 'qb from ' + fromRow(l.qbFrom)].filter(Boolean).join('; ')))), n(l.nsf ? '-' : fix(l.fs, 1)), n(m2(x.length)), n(m2(x.eligible)), n(kN(x.qs)), n(l.nsf ? fix(l.sv, 1) : '-'), n(l.nsf ? String(l.nsfValue) : '-'), n(l.nsf ? fix(l.nsfUnit, 1) + (l.nsfAtMin ? ' (minimum)' : '') : '-'), n(l.nsf ? kN(x.nsf) : '-')); })))))))));
@@ -378,13 +383,13 @@
   // ---------- files ----------
   function download(name, text, type) { const a = h('a', { href: URL.createObjectURL(new Blob([text], { type })), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
   const fileName = ext => ((P.info.job || P.info.site || 'pile-length').replace(/[^\w.-]+/g, '_') || 'pile-length') + ext;
-  const COLS = ['Borehole', 'Pile type', 'Status', 'Diameter (mm)', 'COL RL (mSHD)', 'FEL RL (mSHD)', 'Shaft factor', 'Length (m)', 'Toe RL (mSHD)', 'Toe grade', 'Assumed ground (m)', 'Working load (kN)', 'DA1-1 comp. (kN)', 'DA1-2 comp. (kN)', 'DA1-1 tension (kN)', 'DA1-2 tension (kN)', 'Qs (kN)', 'Qb (kN)', 'NSF (kN)', 'Rc DA1-1 (kN)', 'Rc DA1-2 (kN)', 'Shaft-only R (kN)', 'UR DA1-1', 'UR DA1-2', 'UR shaft', 'UR tension DA1-1', 'UR tension DA1-2', 'Rock socket (m)', 'Governing', 'Remarks'];
+  const COLS = ['Borehole', 'Pile type', 'Status', 'Diameter (mm)', 'COL RL (mSHD)', 'FEL RL (mSHD)', 'Shaft factor', 'Length (m)', 'Toe RL (mSHD)', 'Toe grade', 'Assumed ground (m)', 'Working load (kN)', 'DA1-1 comp. (kN)', 'DA1-2 comp. (kN)', 'DA1-1 tension (kN)', 'DA1-2 tension (kN)', 'Qs (kN)', 'Qb (kN)', 'NSF (kN)', 'Rc DA1-1 (kN)', 'Rc DA1-2 (kN)', 'Shaft-only R (kN)', 'UR DA1-1', 'UR DA1-2', 'UR shaft', 'UR tension DA1-1', 'UR tension DA1-2', 'Socket (m)', 'Governing', 'Remarks'];
   function resultRows() {
     const R = PL.runAll(P);
     return { R, rows: R.rows.flatMap(b => b.cells.map((c, i) => {
       if (c.status === 'error') { const e = COLS.map(() => ''); e[0] = b.bh.id; e[1] = R.piles[i].id; e[2] = 'Check input'; e[29] = c.message; return e; }
       const r = c.result, p = c.pile, u = k => r.util[k] === undefined ? '' : r.util[k] >= 1e5 ? 'no resistance' : r.util[k].toFixed(3), v = c.status === 'ok';
-      return [c.bh, c.pileId, v ? 'OK' : 'No length works', Math.round(p.diameter * 1000), c.col, p.fel === null ? '' : p.fel, p.shaftFactor, v ? r.L.toFixed(1) : '', v ? r.toe.toFixed(3) : '', v ? r.toeLayer.grade : '', v ? r.beyond.toFixed(2) : '', p.wl, p.c1, p.c2, p.t1, p.t2, ...(v ? [r.Qs, r.Qb, r.NSF, r.R.c1, r.R.c2, r.R.shaft].map(x => x.toFixed(0)) : Array(6).fill('')), ...(v ? ['c1', 'c2', 'shaft', 't1', 't2'].map(u) : Array(5).fill('')), v && r.socket.required !== null ? r.socket.length.toFixed(2) : '', r.governing, [v ? '' : c.message, ...c.warnings].filter(Boolean).join(' ')];
+      return [c.bh, c.pileId, v ? 'OK' : 'No length works', Math.round(p.diameter * 1000), c.col, p.fel === null ? '' : p.fel, p.shaftFactor, v ? r.L.toFixed(1) : '', v ? r.toe.toFixed(3) : '', v ? r.toeLayer.grade : '', v ? r.beyond.toFixed(2) : '', p.wl, p.c1, p.c2, p.t1, p.t2, ...(v ? [r.Qs, r.Qb, r.NSF, r.R.c1, r.R.c2, r.R.shaft].map(x => x.toFixed(0)) : Array(6).fill('')), ...(v ? ['c1', 'c2', 'shaft', 't1', 't2'].map(u) : Array(5).fill('')), v ? r.embed : '', r.governing, [v ? '' : c.message, ...c.warnings].filter(Boolean).join(' ')];
     })) };
   }
   // Lists every logged layer whose N was capped, so the change is never hidden.
@@ -416,13 +421,15 @@
     return '\ufeff' + rows.map(r => r.map(q).join(',')).join('\r\n');
   }
   function csvText() {
-    return toCsv([['Site', P.info.site], ['Job no.', P.info.job], ['Designer', P.info.designer], ...basis().map(x => ['Basis', x]), [], COLS, ...resultRows().rows]);
+    const t = PL.socketColumns(COLS, resultRows().rows, 27);
+    return toCsv([['Site', P.info.site], ['Job no.', P.info.job], ['Designer', P.info.designer], ...basis().map(x => ['Basis', x]), [], t.head, ...t.rows]);
   }
   function exportCsv() { download(fileName('_results.csv'), csvText(), 'text/csv'); }
   function buildReport() {
     const pick = [0, 1, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 22, 23, 24, 25, 26, 27, 28], { rows } = resultRows(), notes = rows.filter(r => r[29]);
+    const t = PL.socketColumns(pick.map(i => COLS[i]), rows.map(r => pick.map(i => i === 7 && r[2] !== 'OK' ? r[2] : r[i])), pick.indexOf(27));
     $('report').replaceChildren(h('h1', {}, 'Bored pile length summary'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB')].filter(Boolean).join(' | ')), P.info.notes && h('p', {}, P.info.notes),
-      h('table', {}, h('thead', {}, h('tr', {}, pick.map(i => h('th', {}, T(COLS[i]))))), h('tbody', {}, rows.map(r => h('tr', {}, pick.map(i => h('td', {}, i === 7 && r[2] !== 'OK' ? r[2] : r[i])))))),
+      h('table', {}, h('thead', {}, h('tr', {}, t.head.map(x => h('th', {}, T(x))))), h('tbody', {}, t.rows.map(r => h('tr', {}, r.map(x => h('td', {}, x)))))),
       h('h3', {}, 'Design basis'), h('ul', {}, basis().map(x => h('li', {}, basisText(x)))), ...(notes.length ? [h('h3', {}, 'Remarks'), h('ul', {}, notes.map(r => h('li', {}, r[0] + ' / ' + r[1] + ': ', T(r[29]))))] : []));
   }
   function printReport() { buildReport(); window.print(); }

@@ -40,6 +40,12 @@ Use **Save** to keep a project file. The browser also keeps a backup of the last
 ## Base value in rock
 A rock grade gives its own base value only when the toe is at least 1.0 x diameter into it (the minimum socket setting). With less, the lowest base value within that length above the toe is used, for example 6000 kPa from S(III) for a toe that has just entered S(II). The results say when this applies. Rock entered straight from soil still needs its full socket.
 
+## Socket lengths
+Results list the socket length in each type of competent ground separately, below COL (or FEL where one applies): **SPT N ≥ 100**, then S(IV), S(III), S(II) and any other rock grade. The CSV files and printed reports have one column for each type met.
+- *SPT N ≥ 100* is soil logged with 100 blows or more, such as `100/50`, or R. It leaves out fill, NSF layers, N capped in S(VI), and sandwiched layers given weaker values.
+- S(IV) is listed by its grade when the design parameter set marks it as competent rock, or when it has 100 blows or more, or R.
+- The lengths are totals, so a grade met twice is added up. They are for information: the *Rock socket check* still uses the continuous length of competent rock above the toe.
+
 ## Negative skin friction (NSF)
 Tick the NSF layers on each borehole, then choose the method under **Project > Negative skin friction (NSF)**. The methods follow `_reusable files\Negative Skin Friction.pdf`.
 - **Beta method** (default): fs = Beta x sv', with sv' the average effective vertical stress in the layer. Beta is set by soil in the table. The only defaults are those in the reference: Fill 0.35, F1 0.35, F2 0.25 and M (Marine Clay) 0.22.

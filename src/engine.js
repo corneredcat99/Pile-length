@@ -487,10 +487,30 @@
     { key: 't1', name: 'Tension DA1-1', demand: 't1' },
     { key: 't2', name: 'Tension DA1-2', demand: 't2' }
   ];
+  // Competent ground a layer counts as when socket lengths are listed: rock and S(IV) by grade, other soil with 100
+  // blows or more, or R, as one group. Fill, NSF, capped N and layers given weaker values do not count.
+  const HARD_SOIL = 'SPT N ≥ 100';
+  function rockType(l) {
+    if (l.changed || l.nsf || l.rule.material === 'Fill') return null;
+    const p = parseN(l.nLogged), hard = !l.capped && !!p && (p.marker || p.n >= 100);
+    if (!l.competent && !hard) return null;
+    return l.rule.material === 'Rock' || same(l.grade, 'S(IV)') ? String(l.grade).trim().toUpperCase() : HARD_SOIL;
+  }
+  // Weakest first: hard soil, S(IV), S(III), S(II), then any other rock grade.
+  const rockOrder = [HARD_SOIL, 'S(V)', 'S(IV)', 'S(III)', 'S(II)', 'S(I)'];
+  const byRock = (a, b) => { const i = x => { const k = rockOrder.indexOf(x); return k < 0 ? rockOrder.length : k; }; return i(a) - i(b) || a.localeCompare(b); };
+  // Export tables: the column at position "at" holds the socket list of each pile; it becomes one column for each type met.
+  function socketColumns(head, rows, at) {
+    const names = [...new Set(rows.flatMap(r => Array.isArray(r[at]) ? r[at].map(x => x.name) : []))].sort(byRock);
+    const put = (r, list) => [...r.slice(0, at), ...list, ...r.slice(at + 1)];
+    return { head: put(head, names.map(n => 'Socket in ' + n + ' (m)')),
+      rows: rows.map(r => put(r, names.map(n => { if (!Array.isArray(r[at])) return ''; const x = r[at].find(y => y.name === n); return (x ? x.length : 0).toFixed(2); }))) };
+  }
   function evaluate(project, prof, pile, L, wantRows) {
     const f = project.factors, k = project.checks, toe = prof.col - L, ly = prof.layers;
     const fel = pile.fel === null ? Infinity : pile.fel;
     let qs = 0, nsf = 0, rock = 0, ti = -1;
+    const into = {};
     const rows = wantRows ? [] : null;
     const rockOk = l => l.competent && (k.rockGrade === 'All competent' || same(k.rockGrade, l.designGrade || l.grade));
     for (let i = 0; i < ly.length; i++) {
@@ -500,6 +520,7 @@
       if (l.nsf) n = l.nsfUnit * full; else q = l.fs * pos;
       qs += q; nsf += n;
       if (rockOk(l)) rock += pos;
+      const type = pos > TOL && rockType(l); if (type) into[type] = (into[type] || 0) + pos;
       if (l.top > toe + TOL && l.base <= toe + TOL) ti = i;
       if (rows && full > 0) rows.push({ layer: l, length: full, eligible: l.nsf ? 0 : pos, qs: q * pile.perimeter * pile.shaftFactor, nsf: n * pile.perimeter * f.nsfMob });
     }
@@ -536,6 +557,7 @@
         let j = ti; while (j > 0 && rockOk(ly[j - 1])) j--;
         sock.rockhead = Math.min(ly[j].top, fel);
         sock.length = Math.max(0, sock.rockhead - toe);
+        sock.grades = [...new Set(ly.slice(j, ti + 1).map(l => l.designGrade || l.grade))];
         sock.status = sock.length + TOL < sock.required ? 'Too short' : 'OK';
       }
     }
@@ -544,7 +566,7 @@
     else if (rock + TOL < k.minRock) block = 'Rock penetration';
     else if (sock.status === 'Too short' || sock.status === 'Rock grade excluded') block = 'Rock socket';
     return {
-      L, toe, Qs, Qb, qb, baseLimit, NSF, R, util, share, worst, governing: block || governing, socket: sock, rock, toeLayer: t,
+      L, toe, Qs, Qb, qb, baseLimit, NSF, R, util, share, worst, governing: block || governing, socket: sock, rock, embed: Object.keys(into).sort(byRock).map(name => ({ name, length: into[name] })), toeLayer: t,
       beyond: Math.max(0, r6(prof.termination - toe)), pass: !block && worst <= 1 + TOL, rows
     };
   }
@@ -717,5 +739,5 @@
     }));
   }
 
-  root.PL = { TOL, CASES, CORE_LOSS, num, isBlank, floor50, newProject, newBorehole, newLayer, newPile, newCase, parseId, parseN, resolvePile, gradesOf, activeRules, matchRule, ruleProblems, designSetFile, readDesignSets, compareSet, applyDesignSets, setNames, deleteSet, nsfMissing, addNsfSoils, useReferenceBeta, upgradeNsf, waterReadings, highestWater, waterBelowHighest, settingsProblems, boreholeProblems, boreholeWarnings, lastSignificant, sandwiches, extension, stressAt, runCase, runAll, readCase, runCheck, casesFromDesign };
+  root.PL = { TOL, CASES, CORE_LOSS, num, isBlank, floor50, newProject, newBorehole, newLayer, newPile, newCase, parseId, parseN, resolvePile, gradesOf, activeRules, matchRule, ruleProblems, designSetFile, readDesignSets, compareSet, applyDesignSets, setNames, deleteSet, nsfMissing, addNsfSoils, useReferenceBeta, upgradeNsf, waterReadings, highestWater, waterBelowHighest, settingsProblems, boreholeProblems, boreholeWarnings, lastSignificant, sandwiches, extension, stressAt, runCase, runAll, readCase, runCheck, casesFromDesign, socketColumns };
 })(typeof window !== 'undefined' ? window : globalThis);

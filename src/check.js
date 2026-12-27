@@ -75,7 +75,7 @@
   const NOTE = 'Uses the same calculation as the Results page, so it checks loads and lengths, not the method itself. Structural capacity is not checked.';
 
   // ---------- export ----------
-  const HEAD = ['No.', 'Reference', 'Borehole', 'Pile', 'Result', 'Diameter (mm)', 'COL RL (mSHD)', 'FEL RL (mSHD)', 'Shaft factor', 'Length (m)', 'Toe RL (mSHD)', 'Toe grade', 'Assumed ground (m)', 'Loads from', 'Working load (kN)', 'DA1-1 comp. (kN)', 'DA1-2 comp. (kN)', 'DA1-1 tension (kN)', 'DA1-2 tension (kN)', 'Qs (kN)', 'Qb (kN)', 'NSF (kN)', 'Rc DA1-1 (kN)', 'Rc DA1-2 (kN)', 'Shaft-only R (kN)', 'Rt DA1-1 (kN)', 'Rt DA1-2 (kN)', 'UR DA1-1', 'UR DA1-2', 'UR shaft', 'UR tension DA1-1', 'UR tension DA1-2', 'Rock socket (m)', 'Governing', 'Shortest that works (m)', 'Remarks'];
+  const HEAD = ['No.', 'Reference', 'Borehole', 'Pile', 'Result', 'Diameter (mm)', 'COL RL (mSHD)', 'FEL RL (mSHD)', 'Shaft factor', 'Length (m)', 'Toe RL (mSHD)', 'Toe grade', 'Assumed ground (m)', 'Loads from', 'Working load (kN)', 'DA1-1 comp. (kN)', 'DA1-2 comp. (kN)', 'DA1-1 tension (kN)', 'DA1-2 tension (kN)', 'Qs (kN)', 'Qb (kN)', 'NSF (kN)', 'Rc DA1-1 (kN)', 'Rc DA1-2 (kN)', 'Shaft-only R (kN)', 'Rt DA1-1 (kN)', 'Rt DA1-2 (kN)', 'UR DA1-1', 'UR DA1-2', 'UR shaft', 'UR tension DA1-1', 'UR tension DA1-2', 'Socket (m)', 'Governing', 'Shortest that works (m)', 'Remarks'];
   function exportRows(P) {
     return results(P).map((c, i) => {
       if (!c) return null; const o = HEAD.map(() => ''), put = (k, v) => { o[HEAD.indexOf(k)] = v; };
@@ -84,18 +84,19 @@
       const r = c.result, p = c.pile, t = p.t1 + p.t2 > 0, u = k => r.util[k] === undefined ? '' : urText(r.util[k]);
       [['Diameter (mm)', Math.round(p.diameter * 1000)], ['COL RL (mSHD)', c.col], ['FEL RL (mSHD)', p.fel === null ? '' : p.fel], ['Shaft factor', p.shaftFactor], ['Length (m)', r.L.toFixed(2)], ['Toe RL (mSHD)', r.toe.toFixed(3)], ['Toe grade', r.toeLayer.grade], ['Assumed ground (m)', r.beyond.toFixed(2)], ['Loads from', SOURCE[c.source]], ['Working load (kN)', p.wl], ['DA1-1 comp. (kN)', p.c1], ['DA1-2 comp. (kN)', p.c2], ['DA1-1 tension (kN)', p.t1], ['DA1-2 tension (kN)', p.t2],
         ['Qs (kN)', r.Qs.toFixed(0)], ['Qb (kN)', r.Qb.toFixed(0)], ['NSF (kN)', r.NSF.toFixed(0)], ['Rc DA1-1 (kN)', r.R.c1.toFixed(0)], ['Rc DA1-2 (kN)', r.R.c2.toFixed(0)], ['Shaft-only R (kN)', r.R.shaft.toFixed(0)], ['Rt DA1-1 (kN)', t ? r.R.t1.toFixed(0) : ''], ['Rt DA1-2 (kN)', t ? r.R.t2.toFixed(0) : ''], ['UR DA1-1', u('c1')], ['UR DA1-2', u('c2')], ['UR shaft', u('shaft')], ['UR tension DA1-1', u('t1')], ['UR tension DA1-2', u('t2')],
-        ['Rock socket (m)', r.socket.required !== null ? r.socket.length.toFixed(2) : ''], ['Governing', r.governing], ['Shortest that works (m)', c.required === null ? 'None found' : c.required.toFixed(1)], ['Remarks', c.warnings.join(' ')]].forEach(([k, v]) => put(k, v));
+        ['Socket (m)', r.embed], ['Governing', r.governing], ['Shortest that works (m)', c.required === null ? 'None found' : c.required.toFixed(1)], ['Remarks', c.warnings.join(' ')]].forEach(([k, v]) => put(k, v));
       return o;
     }).filter(Boolean);
   }
   // Pile IDs whose loads came from a stress class, for the class note in the basis.
   const classPiles = P => results(P).filter(c => c && c.source === 'class').map(c => ({ use: true, mode: 'stress', id: c.pileId }));
-  function csvText(a) { A = a; const P = A.project(); return A.toCsv([['Site', P.info.site], ['Job no.', P.info.job], ['Designer', P.info.designer], ['Summary', countText(results(P))], ...A.basis(classPiles(P)).concat(NOTE).map(x => ['Basis', x]), [], HEAD, ...exportRows(P)]); }
+  function csvText(a) { A = a; const P = A.project(), t = PL.socketColumns(HEAD, exportRows(P), HEAD.indexOf('Socket (m)')); return A.toCsv([['Site', P.info.site], ['Job no.', P.info.job], ['Designer', P.info.designer], ['Summary', countText(results(P))], ...A.basis(classPiles(P)).concat(NOTE).map(x => ['Basis', x]), [], t.head, ...t.rows]); }
   function buildReport(a) {
-    A = a; const { h } = A, P = A.project(), rows = exportRows(P), pick = ['No.', 'Reference', 'Borehole', 'Pile', 'COL RL (mSHD)', 'Length (m)', 'Toe RL (mSHD)', 'Toe grade', 'Assumed ground (m)', 'Working load (kN)', 'DA1-1 comp. (kN)', 'DA1-2 comp. (kN)', 'DA1-1 tension (kN)', 'DA1-2 tension (kN)', 'Rc DA1-1 (kN)', 'Rc DA1-2 (kN)', 'UR DA1-1', 'UR DA1-2', 'UR shaft', 'UR tension DA1-1', 'UR tension DA1-2', 'Governing', 'Shortest that works (m)', 'Result'].map(k => HEAD.indexOf(k)).filter(i => !/tension/.test(HEAD[i]) || rows.some(r => PL.num(r[i]) > 0)), last = HEAD.length - 1;
+    A = a; const { h } = A, P = A.project(), rows = exportRows(P), pick = ['No.', 'Reference', 'Borehole', 'Pile', 'COL RL (mSHD)', 'Length (m)', 'Toe RL (mSHD)', 'Toe grade', 'Assumed ground (m)', 'Working load (kN)', 'DA1-1 comp. (kN)', 'DA1-2 comp. (kN)', 'DA1-1 tension (kN)', 'DA1-2 tension (kN)', 'Rc DA1-1 (kN)', 'Rc DA1-2 (kN)', 'UR DA1-1', 'UR DA1-2', 'UR shaft', 'UR tension DA1-1', 'UR tension DA1-2', 'Socket (m)', 'Governing', 'Shortest that works (m)', 'Result'].map(k => HEAD.indexOf(k)).filter(i => !/tension/.test(HEAD[i]) || rows.some(r => PL.num(r[i]) > 0)), last = HEAD.length - 1;
+    const t = PL.socketColumns(pick.map(i => HEAD[i]), rows.map(r => pick.map(i => r[i])), pick.indexOf(HEAD.indexOf('Socket (m)')));
     // Tension columns are printed only when a pile has tension, so the table fits the page.
     document.getElementById('report').replaceChildren(h('h1', {}, 'Bored pile length check'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB')].filter(Boolean).join(' | ')), h('p', {}, countText(results(P))),
-      h('table', {}, h('thead', {}, h('tr', {}, pick.map(i => h('th', {}, A.T(HEAD[i]))))), h('tbody', {}, rows.map(r => h('tr', {}, pick.map(i => h('td', {}, r[i])))))),
+      h('table', {}, h('thead', {}, h('tr', {}, t.head.map(x => h('th', {}, A.T(x))))), h('tbody', {}, t.rows.map(r => h('tr', {}, r.map(x => h('td', {}, x)))))),
       h('h3', {}, 'Basis'), h('ul', {}, A.basis(classPiles(P)).concat(NOTE).map(x => h('li', {}, A.basisText(x)))), ...(rows.some(r => r[last]) ? [h('h3', {}, 'Remarks'), h('ul', {}, rows.filter(r => r[last]).map(r => h('li', {}, 'No. ' + r[0] + (r[1] ? ', ' + r[1] : '') + ' (' + r[2] + ' / ' + r[3] + '): ', A.T(r[last]))))] : []));
   }
   window.PLCheck = { screen, results, place, exportRows, csvText, buildReport, HEAD, reset() { at = null; only = 'all'; } };
