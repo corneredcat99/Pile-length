@@ -41,7 +41,7 @@
     const layers = [];
     for (const l of b.layers) { const d = n(l.depth); if (!(d > top)) return null; layers.push({ top: gl - top, base: gl - d, grade: String(l.grade || '').trim(), n: l.n, nsf: !!l.nsf }); top = d; }
     const w = n(b.wt), c = n(b.cut);
-    return { gl, layers, end: gl - top, depth: top, water: !PL.isBlank(b.wt) && isNum(w) ? gl - w : null, col: !PL.isBlank(b.cut) && isNum(c) ? c : null };
+    return { gl, above: PL.groundAbove(b), layers, end: gl - top, depth: top, water: !PL.isBlank(b.wt) && isNum(w) ? gl - w : null, col: !PL.isBlank(b.cut) && isNum(c) ? c : null };
   }
   function section(P) {
     const s = settings(P), list = inSection(P).map(id => P.boreholes.find(b => same(idOf(b), id))), pile = P.piles.find(p => p.use && p.id === s.pile);
@@ -151,7 +151,7 @@
   function sectionSvg(P, rows) {
     const h = A.h, good = rows.filter(r => r.c); if (!good.length) return null;
     const lay = layout(rows, settings(P).spacing), T = 72, H = 690, B = 80, CW = 34, NW = 50, INK = '#2b3a8c';
-    const hi = Math.max(...good.map(r => Math.max(r.c.gl, r.c.col === null ? -Infinity : r.c.col))), lo = Math.min(...good.map(r => Math.min(r.c.end, r.pile && !r.pile.bad ? r.pile.toe : Infinity)));
+    const hi = Math.max(...good.map(r => Math.max(r.c.gl, r.c.above ? r.c.above.level : -Infinity, r.c.col === null ? -Infinity : r.c.col))), lo = Math.min(...good.map(r => Math.min(r.c.end, r.pile && !r.pile.bad ? r.pile.toe : Infinity)));
     let W = Math.max(Math.max(...lay.x) + 130, 900);
     const v = (H - T - B) / Math.max(hi - lo, 1), y = z => T + (hi - z) * v, kids = [h('rect', { x: 0, y: 0, width: W, height: H, fill: '#fff' })];
     const st = nice((hi - lo) / 9); for (let z = Math.ceil(lo / st) * st; z <= hi + 1e-9; z += st) kids.push(h('line', { x1: 48, x2: W - 10, y1: y(z), y2: y(z), stroke: '#e9ecee' }), h('text', { x: 42, y: y(z) + 4, 'text-anchor': 'end' }, +z.toFixed(2)));
@@ -160,7 +160,8 @@
       const X = lay.x[i], c = r.c, mid = (t, z, o) => h('text', Object.assign({ x: X, y: z, 'text-anchor': 'middle' }, o), t), NX = X + CW / 2 + 8;
       kids.push(mid(idOf(r.b), 18, { style: 'fill:#1f2a30;font-weight:600;font-size:12px' }), mid(isNum(r.at) && lay.k ? A.fix(r.at, 1) + ' m' : r.step && isNum(r.step) ? '+' + A.fix(r.step, 1) + ' m' : '', H - 52));
       if (!c) { kids.push(mid('Check log', T + 14, { style: 'fill:#b3261e' })); return; }
-      kids.push(mid('GL ' + c.gl.toFixed(2), y(c.gl) - 18));
+      kids.push(mid('GL ' + (c.above ? c.above.level : c.gl).toFixed(2), y(c.above ? c.above.level : c.gl) - 18));
+      if (c.above) { const a = y(c.above.level), z = y(c.gl); kids.push(h('rect', { x: X - CW / 2, y: a, width: CW, height: Math.max(0.5, z - a), fill: A.strataColour(c.above.grade), 'fill-opacity': 0.45, stroke: '#56636a', 'stroke-width': 0.8, 'stroke-dasharray': '3 2' }, h('title', {}, 'Assumed ' + c.above.grade + ' above the log, RL ' + c.above.level.toFixed(2) + ' to ' + c.gl.toFixed(2)))); }
       const g = []; c.layers.forEach(l => { const q = g[g.length - 1]; if (q && q.grade === l.grade) q.base = l.base; else g.push(Object.assign({}, l)); });
       g.forEach(q => { const a = y(q.top), z = y(q.base); kids.push(h('rect', { x: X - CW / 2, y: a, width: CW, height: Math.max(0.5, z - a), fill: A.strataColour(q.grade), stroke: '#8b949c', 'stroke-width': 0.6 }, h('title', {}, (q.grade || 'No grade') + ', RL ' + q.top.toFixed(2) + ' to ' + q.base.toFixed(2)))); if (z - a > 12) kids.push(mid(same(q.grade, PL.CORE_LOSS) ? 'loss' : q.grade, (a + z) / 2 + 4, { style: 'font-size:10px;fill:' + (/S\((III|II|I)\)/i.test(q.grade) ? '#fff' : '#1f2a30') })); });
       // SPT graph: N across, level down.
@@ -195,6 +196,7 @@
       item(a => [h('rect', { x: a, y: ky - 7, width: 8, height: 14, fill: '#56636a' })], 8, 'Pile, COL to toe');
       if (rows.some(r => r.c && r.pile && !r.pile.bad && r.pile.toe < r.c.end - 1e-6)) item(a => [h('rect', { x: a, y: ky - 7, width: 8, height: 14, fill: '#fff', stroke: '#56636a', 'stroke-dasharray': '3 2' })], 8, 'Pile in assumed ground below the log');
     }
+    if (good.some(r => r.c.above)) item(a => [h('rect', { x: a, y: ky - 7, width: 12, height: 14, fill: '#d5d8da', 'fill-opacity': 0.45, stroke: '#56636a', 'stroke-dasharray': '3 2' })], 12, 'Assumed ground above the log');
     item(a => [h('line', { x1: a, x2: a + 16, y1: ky, y2: ky, stroke: INK, 'stroke-width': 1.4 }), h('circle', { cx: a + 8, cy: ky, r: 3, fill: INK })], 16, 'SPT N used for the layer');
     item(a => [h('path', { d: 'M' + a + ' ' + (ky - 4) + 'l8 4l-8 4z', fill: INK })], 8, 'N of 100 or more, part penetration, or R');
     if (good.some(r => r.c.water !== null)) item(a => [h('path', { d: 'M' + (a + 4) + ' ' + (ky + 4) + 'l-4 -7h8z', fill: '#257de0' })], 8, 'Water level');

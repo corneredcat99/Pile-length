@@ -52,6 +52,7 @@
   // These four are the only defaults, as decided by the designer on 2026-12-25. Any other soil with NSF must be added with its own value.
   const NSF_BETA = [['Fill', 0.35], ['F1', 0.35], ['F2', 0.25], ['M', 0.22]];
   const nsfSoils = () => NSF_BETA.map(([grades, beta]) => ({ grades, beta, cu: '' }));
+  const VERSION = '1.1';   // shown in the app, reports, CSV and saved projects
   // Resistance factors for DA1-2 (R4), NA to SS EN 1997-1:2010, with and without explicit verification of SLS.
   const SLS_FACTORS = {
     bored: { with: { gb2: 1.7, gs2: 1.4, gt2: 1.7 }, without: { gb2: 2, gs2: 1.6, gt2: 2 } },
@@ -92,7 +93,7 @@
       cases: []
     };
   }
-  const newBorehole = id => ({ id: id || '', e: '', n: '', gl: '', wt: '', wts: '', cut: '', start: 0, layers: [], sandwich: {}, ext: { override: false, grade: '', n: '' } });
+  const newBorehole = id => ({ id: id || '', e: '', n: '', gl: '', agl: '', wt: '', wts: '', cut: '', start: 0, layers: [], sandwich: {}, ext: { override: false, grade: '', n: '' } });
   const newLayer = () => ({ depth: '', n: '', grade: '', desc: '', nsf: false });
   const newPile = id => ({ use: true, id: id || '', fck: 32, mode: 'stress', wl: '', c1: '', c2: '', t1: '', t2: '', col: '', fel: '', shaftFactor: 1 });
 
@@ -284,6 +285,7 @@
     if (isBlank(bh.id)) head.push('Enter a borehole ID.');
     if (project.boreholes.filter(b => !isBlank(b.id) && same(b.id, bh.id)).length > 1) head.push('This borehole ID is used more than once.');
     if (Number.isNaN(num(bh.gl))) head.push('Enter the ground RL.');
+    if (!isBlank(bh.agl) && Number.isNaN(num(bh.agl))) head.push('Actual ground RL is not a number.');
     if (!(num(bh.wt) >= 0)) head.push('Enter the water depth below ground (0 or more).');
     if (!isBlank(bh.cut) && Number.isNaN(num(bh.cut))) head.push('Default COL RL is not a number.');
     if (!isBlank(bh.start) && !(num(bh.start) >= 0)) head.push('Log start depth must be 0 or more.');
@@ -405,11 +407,23 @@
     return { extra, grade: sig.grade, n: sig.n, from: sig.top, to: sig.base, source: 'Copied from ' + sig.grade + ', ' + sig.top.toFixed(2) + ' to ' + sig.base.toFixed(2) + ' m depth, lowest N' };
   }
 
+  // Ground between the logged ground level and a higher actual ground level. It copies the top layer: consecutive
+  // intervals of one grade, with their lowest N, as below the log. Null when the site is not higher than the log.
+  function groundAbove(bh) {
+    const gl = num(bh.gl), level = isBlank(bh.agl) ? NaN : num(bh.agl), height = r6(level - gl);
+    const at = bh.layers.findIndex(l => !same(l.grade, CORE_LOSS)); if (!(height > TOL) || at < 0) return null;
+    const first = bh.layers[at], group = []; for (let i = at; i < bh.layers.length && same(bh.layers[i].grade, first.grade); i++) group.push(bh.layers[i]);
+    const ns = group.map(l => ({ v: l.n, p: parseN(l.n) })).filter(x => x.p && x.p.n !== null).sort((a, b) => a.p.n - b.p.n);
+    return { height, level, gl, grade: String(first.grade).trim(), n: ns.length ? ns[0].v : first.n, nsf: !!first.nsf };
+  }
+
   // Effective stress at a depth, summed through every logged layer and the water table.
   function stressAt(project, bh, depth) {
     const s = project.nsf, wt = num(bh.wt);
     let total = 0, top = 0;
     const slice = (base, g) => { const b = Math.min(base, depth); if (b > top) { total += (b - top) * g; top = b; } };
+    const above = groundAbove(bh);                       // depth is from the logged ground level, so it is negative here
+    if (above) total = Math.max(0, Math.min(above.height, above.height + depth)) * unitWeight(project, above.grade);
     const start = num(isBlank(bh.start) ? 0 : bh.start);
     if (start > 0) slice(start, num(s.gammaDefault));
     bh.layers.forEach(l => slice(num(l.depth), unitWeight(project, l.grade)));
@@ -422,10 +436,15 @@
   }
 
   function buildProfile(project, bh, col, method) {
-    const gl = num(bh.gl), layers = [], sw = sandwiches(project, bh);
-    if (col > gl + TOL) fail('COL (' + col + ') is above ground level (' + gl + ').');
+    const gl = num(bh.gl), layers = [], sw = sandwiches(project, bh), up = groundAbove(bh), ground = up ? up.level : gl;
+    if (col > ground + TOL) fail('COL (' + col + ') is above ground level (' + ground + '). If the site is higher than the log, enter the actual ground RL on the Boreholes page.');
     let prev = num(isBlank(bh.start) ? 0 : bh.start);
-    if (r6(gl - prev) < col - TOL) fail('The log starts below COL, so the ground between is unknown.');
+    if (r6(gl - prev) < Math.min(col, gl) - TOL) fail('The log starts below COL, so the ground between is unknown.');
+    const above = up && col > gl + TOL ? Object.assign({ used: r6(col - gl) }, up) : null;
+    if (above) {
+      const m = matchRule(project, above.grade, above.n);
+      layers.push({ top: col, base: gl, grade: above.grade, nLogged: above.n, n: m.n, capped: m.capped, fs: m.fs, qb: m.qb, competent: false, nsf: above.nsf, rule: m.rule, index: -1, assumed: true, above: true, gamma: unitWeight(project, above.grade) });
+    }
     bh.layers.forEach((l, i) => {
       const top = r6(gl - prev), base = r6(gl - num(l.depth));
       prev = num(l.depth);
@@ -434,7 +453,7 @@
       layers.push({ top: Math.min(col, top), base, grade: String(l.grade).trim(), nLogged: l.n, n: m.n, capped: m.capped, fs: m.fs, qb: m.qb, competent: m.competent, nsf: !!l.nsf, rule: m.rule, index: i, assumed: false, gamma: unitWeight(project, l.grade) });
       if (sw.rows[i] && sw.rows[i].changed) weaken(layers[layers.length - 1], sw, sw.rows[i].use);
     });
-    if (!layers.length) fail('No logged ground below COL.');
+    if (!layers.some(l => !l.above)) fail('No logged ground below COL.');
     const termination = layers[layers.length - 1].base;
     const ext = extension(project, bh);
     if (ext.extra > 0) {
@@ -444,7 +463,7 @@
       if (ext.from !== undefined) sw.rows.filter(r => r.changed && r.top >= ext.from - TOL && r.base <= ext.to + TOL).forEach(r => weaken(layers[layers.length - 1], sw, r.use));
     }
     applyNsf(project, bh, layers, col, method);
-    return { layers, termination, ext, gl, col, sandwiches: sw.list };
+    return { layers, termination, ext, above, gl, col, sandwiches: sw.list };
   }
 
   // Beta or cu of a soil for the method in use. There is no value for unlisted soils, so the designer must add one.
@@ -489,9 +508,9 @@
   function applyNsf(project, bh, layers, col, method) {
     const s = project.nsf, gl = num(bh.gl), gw = need(s.gammaW, 'Unit weight of water', 0);
     const min = isBlank(s.min) ? 0 : need(s.min, 'Minimum NSF', 0);
-    const depthW = num(bh.wt), wl = gl - depthW;
+    const up = groundAbove(bh), ground = up ? up.level : gl, wl = gl - num(bh.wt), depthW = ground - wl;   // water stays at its recorded level
     // Workbook method: rows below the first reuse the first layer's half-thickness stress.
-    let pTop = gl, pBase = col, pG = 19;
+    let pTop = ground, pBase = col, pG = 19;
     const f = layers[0], o1 = (f.gamma - gw) * (f.top - f.base) / 2, d1 = f.gamma * (f.top - f.base) / 2;
     layers.forEach(l => {
       if (method === 'workbook') {
@@ -520,10 +539,10 @@
     { key: 't2', name: 'Tension DA1-2', demand: 't2' }
   ];
   // Competent ground a layer counts as when socket lengths are listed: rock and S(IV) by grade, other soil with 100
-  // blows or more, or R, as one group. Fill, NSF, capped N and layers given weaker values do not count.
+  // blows or more, or R, as one group. Fill, NSF, capped N, ground above the log and layers given weaker values do not count.
   const HARD_SOIL = 'SPT N ≥ 100';
   function rockType(l) {
-    if (l.changed || l.nsf || l.rule.material === 'Fill') return null;
+    if (l.changed || l.above || l.nsf || l.rule.material === 'Fill') return null;
     const p = parseN(l.nLogged), hard = !l.capped && !!p && (p.marker || p.n >= 100);
     if (!l.competent && !hard) return null;
     return l.rule.material === 'Rock' || same(l.grade, 'S(IV)') ? String(l.grade).trim().toUpperCase() : HARD_SOIL;
@@ -659,6 +678,7 @@
     return { prof, col, trials, first, laterFails };
   }
 
+  const aboveText = a => 'Assumed ground above the log: ' + a.used.toFixed(2) + ' m from COL to the logged ground level, as ' + a.grade + ', N ' + a.n + (a.nsf ? ', with NSF' : '') + '.';
   function runCase(project, bh, pileInput) {
     const res = { bh: bh.id, pileId: pileInput.id, status: 'error', message: '', warnings: [] };
     try {
@@ -670,6 +690,7 @@
       const s = solve(p, bh, pile, method);
       Object.assign(res, { pile, col: s.col, prof: s.prof, trials: s.trials, method });
       res.warnings.push(...pile.warnings);
+      if (s.prof.above) res.warnings.push(aboveText(s.prof.above));
       if (s.prof.ext.note) res.warnings.push(s.prof.ext.note);
       if (s.first < 0) {
         const last = s.trials[s.trials.length - 1];
@@ -748,6 +769,7 @@
       Object.assign(res, { pile, col: x.col, prof, method, result: r, trials: [], blocked: /^(Founding grade|Rock penetration|Rock socket)$/.test(r.governing) });
       res.status = r.pass ? 'pass' : within && !res.blocked ? 'target' : 'fail';
       res.warnings.push(...pile.warnings);
+      if (prof.above) res.warnings.push(aboveText(prof.above));
       if (r.beyond > TOL) res.warnings.push('Relies on assumed ground: toe is ' + r.beyond.toFixed(2) + ' m below borehole termination.');
       if (!isBlank(p.search.maxTotal) && x.L > num(p.search.maxTotal) + TOL) res.warnings.push('Longer than the maximum total length of ' + p.search.maxTotal + ' m set for the project.');
       // The shortest length that works, for comparison. The check itself does not depend on it.
@@ -772,5 +794,5 @@
     }));
   }
 
-  root.PL = { TOL, CASES, CORE_LOSS, num, isBlank, floor50, newProject, newBorehole, newLayer, newPile, newCase, PILE_TYPES, ID_FORM, factorsFor, drivenAsBored, usesDriven, slsChoice, setSls, useDrivenFactors, upgradeDriven, parseId, parseN, resolvePile, gradesOf, activeRules, matchRule, ruleProblems, designSetFile, readDesignSets, compareSet, applyDesignSets, setNames, deleteSet, nsfMissing, addNsfSoils, useReferenceBeta, upgradeNsf, waterReadings, highestWater, waterBelowHighest, settingsProblems, boreholeProblems, boreholeWarnings, lastSignificant, sandwiches, extension, stressAt, runCase, runAll, readCase, runCheck, casesFromDesign, socketColumns };
+  root.PL = { VERSION, TOL, CASES, CORE_LOSS, num, isBlank, floor50, newProject, newBorehole, newLayer, newPile, newCase, PILE_TYPES, ID_FORM, factorsFor, drivenAsBored, usesDriven, slsChoice, setSls, useDrivenFactors, upgradeDriven, parseId, parseN, resolvePile, gradesOf, activeRules, matchRule, ruleProblems, designSetFile, readDesignSets, compareSet, applyDesignSets, setNames, deleteSet, nsfMissing, addNsfSoils, useReferenceBeta, upgradeNsf, waterReadings, highestWater, waterBelowHighest, settingsProblems, boreholeProblems, boreholeWarnings, lastSignificant, sandwiches, extension, groundAbove, stressAt, runCase, runAll, readCase, runCheck, casesFromDesign, socketColumns };
 })(typeof window !== 'undefined' ? window : globalThis);

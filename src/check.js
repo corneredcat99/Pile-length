@@ -90,12 +90,12 @@
   }
   // Pile IDs whose loads came from a stress class, for the class note in the basis.
   const classPiles = P => results(P).filter(c => c && c.source === 'class').map(c => ({ use: true, mode: 'stress', id: c.pileId }));
-  function csvText(a) { A = a; const P = A.project(), t = PL.socketColumns(HEAD, exportRows(P), HEAD.indexOf('Socket (m)')); return A.toCsv([['Site', P.info.site], ['Job no.', P.info.job], ['Designer', P.info.designer], ['Summary', countText(results(P))], ...A.basis(classPiles(P)).concat(NOTE).map(x => ['Basis', x]), [], t.head, ...t.rows]); }
+  function csvText(a) { A = a; const P = A.project(), t = PL.socketColumns(HEAD, exportRows(P), HEAD.indexOf('Socket (m)')); return A.toCsv([['Site', P.info.site], ['Job no.', P.info.job], ['Designer', P.info.designer], ['App', 'Pile Length v' + PL.VERSION], ['Summary', countText(results(P))], ...A.basis(classPiles(P)).concat(NOTE).map(x => ['Basis', x]), [], t.head, ...t.rows]); }
   function buildReport(a) {
     A = a; const { h } = A, P = A.project(), rows = exportRows(P), pick = ['No.', 'Reference', 'Borehole', 'Pile', 'COL RL (mSHD)', 'Length (m)', 'Toe RL (mSHD)', 'Toe grade', 'Assumed ground (m)', 'Working load (kN)', 'DA1-1 comp. (kN)', 'DA1-2 comp. (kN)', 'DA1-1 tension (kN)', 'DA1-2 tension (kN)', 'Rc DA1-1 (kN)', 'Rc DA1-2 (kN)', 'UR DA1-1', 'UR DA1-2', 'UR shaft', 'UR tension DA1-1', 'UR tension DA1-2', 'Socket (m)', 'Governing', 'Shortest that works (m)', 'Result'].map(k => HEAD.indexOf(k)).filter(i => !/tension/.test(HEAD[i]) || rows.some(r => PL.num(r[i]) > 0)), last = HEAD.length - 1;
     const t = PL.socketColumns(pick.map(i => HEAD[i]), rows.map(r => pick.map(i => r[i])), pick.indexOf(HEAD.indexOf('Socket (m)')));
     // Tension columns are printed only when a pile has tension, so the table fits the page.
-    document.getElementById('report').replaceChildren(h('h1', {}, 'Pile length check'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB')].filter(Boolean).join(' | ')), h('p', {}, countText(results(P))),
+    document.getElementById('report').replaceChildren(h('h1', {}, 'Pile length check'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB'), 'Pile Length v' + PL.VERSION].filter(Boolean).join(' | ')), h('p', {}, countText(results(P))),
       h('table', {}, h('thead', {}, h('tr', {}, t.head.map(x => h('th', {}, A.T(x))))), h('tbody', {}, t.rows.map(r => h('tr', {}, r.map(x => h('td', {}, x)))))),
       h('h3', {}, 'Basis'), h('ul', {}, A.basis(classPiles(P)).concat(NOTE).map(x => h('li', {}, A.basisText(x)))), ...(rows.some(r => r[last]) ? [h('h3', {}, 'Remarks'), h('ul', {}, rows.filter(r => r[last]).map(r => h('li', {}, 'No. ' + r[0] + (r[1] ? ', ' + r[1] : '') + ' (' + r[2] + ' / ' + r[3] + '): ', A.T(r[last]))))] : []));
   }

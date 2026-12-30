@@ -131,11 +131,11 @@
   const asBorehole = b => Object.assign(PL.newBorehole(), { id: String(b.v.id || '').trim(), e: b.v.e, n: b.v.n, gl: b.v.gl, wt: b.v.wt, wts: b.v.wts, start: 0, layers: b.rows.map(r => ({ depth: r.depth, n: r.n, grade: r.grade, desc: r.desc, nsf: r.nsf, ...(r.loss ? { loss: true } : {}) })) });
   const idKey = id => String(id || '').replace(/\s/g, '').toUpperCase();
   const inProject = b => A.project().boreholes.findIndex(y => idKey(y.id) === idKey(b.v.id));
-  // Puts one checked borehole into the project. A borehole already there keeps its COL, assumed ground and sandwich choices.
+  // Puts one checked borehole into the project. A borehole already there keeps its COL, actual ground level, assumed ground and sandwich choices.
   function addToProject(b) {
     const P = A.project(), x = asBorehole(b), info = b.read.pages.map(p => S.pages.get(p)), old = inProject(b);
     x.source = info[0].file + ', pages ' + info.map(i => i.n).join(', ') + ' (' + [...new Set(info.map(i => i.how))].join(', ') + ')';
-    if (old >= 0) { const o = P.boreholes[old]; Object.assign(x, { id: o.id, cut: o.cut, ext: o.ext, sandwich: o.sandwich || {} }, o.hide ? { hide: true } : {}); P.boreholes[old] = x; } else P.boreholes.push(x);
+    if (old >= 0) { const o = P.boreholes[old]; Object.assign(x, { id: o.id, cut: o.cut, agl: PL.isBlank(o.agl) ? '' : o.agl, ext: o.ext, sandwich: o.sandwich || {} }, o.hide ? { hide: true } : {}); P.boreholes[old] = x; } else P.boreholes.push(x);
     b.state = 'done'; b.edited = false; return x;
   }
   async function confirmBh(b) {

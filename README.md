@@ -77,6 +77,14 @@ Tick the NSF layers on each borehole, then choose the method under **Project > N
 ## Water level
 Where a log has several water readings, the highest level is used and recommended. You can choose another reading, or type one; the results then list the difference. All readings stay with the borehole. Water level only affects NSF by the Beta method in this app, and a higher level gives a lower NSF, so check a lower level too where there are NSF layers.
 
+## Ground above the log
+Where the site is now higher than the ground level in a log, enter **Actual ground RL, if higher** on the Boreholes page. The **Use RL ... for all boreholes** button copies it to the rest; boreholes logged at or above that level are not affected.
+
+- The added ground takes the grade and NSF tick of the top layer, and the lowest N of that layer (neighbouring intervals of one grade).
+- A COL above the log is then allowed. Shaft friction or NSF in the added ground counts from COL down. It never counts as rock or as a socket.
+- Its weight is added to the stress used for NSF, also when COL is below the logged ground level. Water stays at its recorded reduced level.
+- It is marked in the results, report, CSV and BH Plan section.
+
 ## Sandwiched layers
 **Sandwiched layers** on the Boreholes page, below the layer table, lists every better layer with weaker soil above and below it. The list updates as the log is edited, and the borehole list shows how many are still to decide. For each one, choose *Keep as logged* or *Use the surrounding soil*, and compare the pile lengths.
 
@@ -119,7 +127,7 @@ The base of the interval is worked out from the base and thickness printed for t
 - With stress values hidden, the project file still contains them. Share the report instead.
 
 ## Planned
-- Group reduction from the piling plan.
+Version 2: group effect from the piling plan, and block checks.
 
 ## Development
 - Edit files in `src`, then run `build.ps1`. It writes `dist/PileLength.html` and the same file as `index.html` for the web link.

@@ -95,7 +95,7 @@ th { font-weight: 500; font-size: 12px; border-bottom: 1px solid var(--ink); }
 .verdict-line { display: flex; align-items: center; gap: 14px; margin: 4px 0 12px; } .huge { font-size: 38px; line-height: 1.1; font-variant-numeric: tabular-nums; } .gov { font-size: 10.5px; text-transform: uppercase; background: var(--warn-soft); color: var(--warn); border: 1px solid #c58a38; border-radius: 3px; padding: 0 5px; margin-left: 7px; }
 #detail { scroll-margin-top: calc(var(--bar, 90px) + 12px); }
 @media print {
-  @page { size: A4 landscape; margin: 12mm; }
+  @page { size: A4 landscape; margin: 12mm 12mm 14mm; @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 8pt Roboto, sans-serif; } }
   body { background: #fff; font-size: 10pt; } #app, #toast { display: none; } #report { display: block; }
   #report table { width: 100%; margin-bottom: 10px; } #report th, #report td { border: 1px solid #999; padding: 3px 5px; font-size: 8.5pt; color: #000; } #report tr { break-inside: avoid; } #report thead { display: table-header-group; }
 }
@@ -115,6 +115,7 @@ button.danger { background: var(--bad); border-color: var(--bad); color: #fff; }
 @media (prefers-reduced-motion: no-preference) { dialog.ask[open] { animation: ask-in .12s ease-out; } @keyframes ask-in { from { opacity: 0; transform: translateY(6px); } } }
 table.partial { width: 100%; border: 1px solid var(--ink); } .partial th, .partial td { padding: 4px 8px; border: 1px solid var(--line); } .partial thead th, .partial .num { text-align: center; } .partial thead th, .partial tbody th { color: var(--ink); background: var(--bg); } .partial tbody th { vertical-align: middle; }
 .partial .edge { border-left: 2px solid var(--ink-2); } .partial thead tr:last-child th, .partial thead th[rowspan="3"], .partial tbody th, .partial tbody tr:last-child td { border-bottom: 1px solid var(--ink); }
+table.piles tr.entry td { border-bottom: 0; padding-top: 6px; } h1 small { font-size: 12px; font-weight: 400; color: var(--ink-2); margin-left: 7px; }
 table.batch td { vertical-align: top; } table.batch td.msg { min-width: 220px; }
 .map { min-width: 0; } .map svg:focus:not(:focus-visible), .map .pt:focus:not(:focus-visible) { outline: none; } .maptools { display: flex; gap: 6px; margin-bottom: 8px; } .maptools button { background: #fff; min-width: 36px; }
 .ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, max-content)); gap: 4px 14px; } .ticks label { white-space: normal; } .ticks input, .showlist input { flex: none; }
@@ -180,6 +181,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
   // These four are the only defaults, as decided by the designer on 2026-12-25. Any other soil with NSF must be added with its own value.
   const NSF_BETA = [['Fill', 0.35], ['F1', 0.35], ['F2', 0.25], ['M', 0.22]];
   const nsfSoils = () => NSF_BETA.map(([grades, beta]) => ({ grades, beta, cu: '' }));
+  const VERSION = '1.1';   // shown in the app, reports, CSV and saved projects
   // Resistance factors for DA1-2 (R4), NA to SS EN 1997-1:2010, with and without explicit verification of SLS.
   const SLS_FACTORS = {
     bored: { with: { gb2: 1.7, gs2: 1.4, gt2: 1.7 }, without: { gb2: 2, gs2: 1.6, gt2: 2 } },
@@ -220,7 +222,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
       cases: []
     };
   }
-  const newBorehole = id => ({ id: id || '', e: '', n: '', gl: '', wt: '', wts: '', cut: '', start: 0, layers: [], sandwich: {}, ext: { override: false, grade: '', n: '' } });
+  const newBorehole = id => ({ id: id || '', e: '', n: '', gl: '', agl: '', wt: '', wts: '', cut: '', start: 0, layers: [], sandwich: {}, ext: { override: false, grade: '', n: '' } });
   const newLayer = () => ({ depth: '', n: '', grade: '', desc: '', nsf: false });
   const newPile = id => ({ use: true, id: id || '', fck: 32, mode: 'stress', wl: '', c1: '', c2: '', t1: '', t2: '', col: '', fel: '', shaftFactor: 1 });
 
@@ -412,6 +414,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     if (isBlank(bh.id)) head.push('Enter a borehole ID.');
     if (project.boreholes.filter(b => !isBlank(b.id) && same(b.id, bh.id)).length > 1) head.push('This borehole ID is used more than once.');
     if (Number.isNaN(num(bh.gl))) head.push('Enter the ground RL.');
+    if (!isBlank(bh.agl) && Number.isNaN(num(bh.agl))) head.push('Actual ground RL is not a number.');
     if (!(num(bh.wt) >= 0)) head.push('Enter the water depth below ground (0 or more).');
     if (!isBlank(bh.cut) && Number.isNaN(num(bh.cut))) head.push('Default COL RL is not a number.');
     if (!isBlank(bh.start) && !(num(bh.start) >= 0)) head.push('Log start depth must be 0 or more.');
@@ -533,11 +536,23 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     return { extra, grade: sig.grade, n: sig.n, from: sig.top, to: sig.base, source: 'Copied from ' + sig.grade + ', ' + sig.top.toFixed(2) + ' to ' + sig.base.toFixed(2) + ' m depth, lowest N' };
   }
 
+  // Ground between the logged ground level and a higher actual ground level. It copies the top layer: consecutive
+  // intervals of one grade, with their lowest N, as below the log. Null when the site is not higher than the log.
+  function groundAbove(bh) {
+    const gl = num(bh.gl), level = isBlank(bh.agl) ? NaN : num(bh.agl), height = r6(level - gl);
+    const at = bh.layers.findIndex(l => !same(l.grade, CORE_LOSS)); if (!(height > TOL) || at < 0) return null;
+    const first = bh.layers[at], group = []; for (let i = at; i < bh.layers.length && same(bh.layers[i].grade, first.grade); i++) group.push(bh.layers[i]);
+    const ns = group.map(l => ({ v: l.n, p: parseN(l.n) })).filter(x => x.p && x.p.n !== null).sort((a, b) => a.p.n - b.p.n);
+    return { height, level, gl, grade: String(first.grade).trim(), n: ns.length ? ns[0].v : first.n, nsf: !!first.nsf };
+  }
+
   // Effective stress at a depth, summed through every logged layer and the water table.
   function stressAt(project, bh, depth) {
     const s = project.nsf, wt = num(bh.wt);
     let total = 0, top = 0;
     const slice = (base, g) => { const b = Math.min(base, depth); if (b > top) { total += (b - top) * g; top = b; } };
+    const above = groundAbove(bh);                       // depth is from the logged ground level, so it is negative here
+    if (above) total = Math.max(0, Math.min(above.height, above.height + depth)) * unitWeight(project, above.grade);
     const start = num(isBlank(bh.start) ? 0 : bh.start);
     if (start > 0) slice(start, num(s.gammaDefault));
     bh.layers.forEach(l => slice(num(l.depth), unitWeight(project, l.grade)));
@@ -550,10 +565,15 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
   }
 
   function buildProfile(project, bh, col, method) {
-    const gl = num(bh.gl), layers = [], sw = sandwiches(project, bh);
-    if (col > gl + TOL) fail('COL (' + col + ') is above ground level (' + gl + ').');
+    const gl = num(bh.gl), layers = [], sw = sandwiches(project, bh), up = groundAbove(bh), ground = up ? up.level : gl;
+    if (col > ground + TOL) fail('COL (' + col + ') is above ground level (' + ground + '). If the site is higher than the log, enter the actual ground RL on the Boreholes page.');
     let prev = num(isBlank(bh.start) ? 0 : bh.start);
-    if (r6(gl - prev) < col - TOL) fail('The log starts below COL, so the ground between is unknown.');
+    if (r6(gl - prev) < Math.min(col, gl) - TOL) fail('The log starts below COL, so the ground between is unknown.');
+    const above = up && col > gl + TOL ? Object.assign({ used: r6(col - gl) }, up) : null;
+    if (above) {
+      const m = matchRule(project, above.grade, above.n);
+      layers.push({ top: col, base: gl, grade: above.grade, nLogged: above.n, n: m.n, capped: m.capped, fs: m.fs, qb: m.qb, competent: false, nsf: above.nsf, rule: m.rule, index: -1, assumed: true, above: true, gamma: unitWeight(project, above.grade) });
+    }
     bh.layers.forEach((l, i) => {
       const top = r6(gl - prev), base = r6(gl - num(l.depth));
       prev = num(l.depth);
@@ -562,7 +582,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
       layers.push({ top: Math.min(col, top), base, grade: String(l.grade).trim(), nLogged: l.n, n: m.n, capped: m.capped, fs: m.fs, qb: m.qb, competent: m.competent, nsf: !!l.nsf, rule: m.rule, index: i, assumed: false, gamma: unitWeight(project, l.grade) });
       if (sw.rows[i] && sw.rows[i].changed) weaken(layers[layers.length - 1], sw, sw.rows[i].use);
     });
-    if (!layers.length) fail('No logged ground below COL.');
+    if (!layers.some(l => !l.above)) fail('No logged ground below COL.');
     const termination = layers[layers.length - 1].base;
     const ext = extension(project, bh);
     if (ext.extra > 0) {
@@ -572,7 +592,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
       if (ext.from !== undefined) sw.rows.filter(r => r.changed && r.top >= ext.from - TOL && r.base <= ext.to + TOL).forEach(r => weaken(layers[layers.length - 1], sw, r.use));
     }
     applyNsf(project, bh, layers, col, method);
-    return { layers, termination, ext, gl, col, sandwiches: sw.list };
+    return { layers, termination, ext, above, gl, col, sandwiches: sw.list };
   }
 
   // Beta or cu of a soil for the method in use. There is no value for unlisted soils, so the designer must add one.
@@ -617,9 +637,9 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
   function applyNsf(project, bh, layers, col, method) {
     const s = project.nsf, gl = num(bh.gl), gw = need(s.gammaW, 'Unit weight of water', 0);
     const min = isBlank(s.min) ? 0 : need(s.min, 'Minimum NSF', 0);
-    const depthW = num(bh.wt), wl = gl - depthW;
+    const up = groundAbove(bh), ground = up ? up.level : gl, wl = gl - num(bh.wt), depthW = ground - wl;   // water stays at its recorded level
     // Workbook method: rows below the first reuse the first layer's half-thickness stress.
-    let pTop = gl, pBase = col, pG = 19;
+    let pTop = ground, pBase = col, pG = 19;
     const f = layers[0], o1 = (f.gamma - gw) * (f.top - f.base) / 2, d1 = f.gamma * (f.top - f.base) / 2;
     layers.forEach(l => {
       if (method === 'workbook') {
@@ -648,10 +668,10 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     { key: 't2', name: 'Tension DA1-2', demand: 't2' }
   ];
   // Competent ground a layer counts as when socket lengths are listed: rock and S(IV) by grade, other soil with 100
-  // blows or more, or R, as one group. Fill, NSF, capped N and layers given weaker values do not count.
+  // blows or more, or R, as one group. Fill, NSF, capped N, ground above the log and layers given weaker values do not count.
   const HARD_SOIL = 'SPT N ≥ 100';
   function rockType(l) {
-    if (l.changed || l.nsf || l.rule.material === 'Fill') return null;
+    if (l.changed || l.above || l.nsf || l.rule.material === 'Fill') return null;
     const p = parseN(l.nLogged), hard = !l.capped && !!p && (p.marker || p.n >= 100);
     if (!l.competent && !hard) return null;
     return l.rule.material === 'Rock' || same(l.grade, 'S(IV)') ? String(l.grade).trim().toUpperCase() : HARD_SOIL;
@@ -787,6 +807,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     return { prof, col, trials, first, laterFails };
   }
 
+  const aboveText = a => 'Assumed ground above the log: ' + a.used.toFixed(2) + ' m from COL to the logged ground level, as ' + a.grade + ', N ' + a.n + (a.nsf ? ', with NSF' : '') + '.';
   function runCase(project, bh, pileInput) {
     const res = { bh: bh.id, pileId: pileInput.id, status: 'error', message: '', warnings: [] };
     try {
@@ -798,6 +819,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
       const s = solve(p, bh, pile, method);
       Object.assign(res, { pile, col: s.col, prof: s.prof, trials: s.trials, method });
       res.warnings.push(...pile.warnings);
+      if (s.prof.above) res.warnings.push(aboveText(s.prof.above));
       if (s.prof.ext.note) res.warnings.push(s.prof.ext.note);
       if (s.first < 0) {
         const last = s.trials[s.trials.length - 1];
@@ -876,6 +898,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
       Object.assign(res, { pile, col: x.col, prof, method, result: r, trials: [], blocked: /^(Founding grade|Rock penetration|Rock socket)$/.test(r.governing) });
       res.status = r.pass ? 'pass' : within && !res.blocked ? 'target' : 'fail';
       res.warnings.push(...pile.warnings);
+      if (prof.above) res.warnings.push(aboveText(prof.above));
       if (r.beyond > TOL) res.warnings.push('Relies on assumed ground: toe is ' + r.beyond.toFixed(2) + ' m below borehole termination.');
       if (!isBlank(p.search.maxTotal) && x.L > num(p.search.maxTotal) + TOL) res.warnings.push('Longer than the maximum total length of ' + p.search.maxTotal + ' m set for the project.');
       // The shortest length that works, for comparison. The check itself does not depend on it.
@@ -900,7 +923,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     }));
   }
 
-  root.PL = { TOL, CASES, CORE_LOSS, num, isBlank, floor50, newProject, newBorehole, newLayer, newPile, newCase, PILE_TYPES, ID_FORM, factorsFor, drivenAsBored, usesDriven, slsChoice, setSls, useDrivenFactors, upgradeDriven, parseId, parseN, resolvePile, gradesOf, activeRules, matchRule, ruleProblems, designSetFile, readDesignSets, compareSet, applyDesignSets, setNames, deleteSet, nsfMissing, addNsfSoils, useReferenceBeta, upgradeNsf, waterReadings, highestWater, waterBelowHighest, settingsProblems, boreholeProblems, boreholeWarnings, lastSignificant, sandwiches, extension, stressAt, runCase, runAll, readCase, runCheck, casesFromDesign, socketColumns };
+  root.PL = { VERSION, TOL, CASES, CORE_LOSS, num, isBlank, floor50, newProject, newBorehole, newLayer, newPile, newCase, PILE_TYPES, ID_FORM, factorsFor, drivenAsBored, usesDriven, slsChoice, setSls, useDrivenFactors, upgradeDriven, parseId, parseN, resolvePile, gradesOf, activeRules, matchRule, ruleProblems, designSetFile, readDesignSets, compareSet, applyDesignSets, setNames, deleteSet, nsfMissing, addNsfSoils, useReferenceBeta, upgradeNsf, waterReadings, highestWater, waterBelowHighest, settingsProblems, boreholeProblems, boreholeWarnings, lastSignificant, sandwiches, extension, groundAbove, stressAt, runCase, runAll, readCase, runCheck, casesFromDesign, socketColumns };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
@@ -1147,7 +1170,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     const layers = [];
     for (const l of b.layers) { const d = n(l.depth); if (!(d > top)) return null; layers.push({ top: gl - top, base: gl - d, grade: String(l.grade || '').trim(), n: l.n, nsf: !!l.nsf }); top = d; }
     const w = n(b.wt), c = n(b.cut);
-    return { gl, layers, end: gl - top, depth: top, water: !PL.isBlank(b.wt) && isNum(w) ? gl - w : null, col: !PL.isBlank(b.cut) && isNum(c) ? c : null };
+    return { gl, above: PL.groundAbove(b), layers, end: gl - top, depth: top, water: !PL.isBlank(b.wt) && isNum(w) ? gl - w : null, col: !PL.isBlank(b.cut) && isNum(c) ? c : null };
   }
   function section(P) {
     const s = settings(P), list = inSection(P).map(id => P.boreholes.find(b => same(idOf(b), id))), pile = P.piles.find(p => p.use && p.id === s.pile);
@@ -1257,7 +1280,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
   function sectionSvg(P, rows) {
     const h = A.h, good = rows.filter(r => r.c); if (!good.length) return null;
     const lay = layout(rows, settings(P).spacing), T = 72, H = 690, B = 80, CW = 34, NW = 50, INK = '#2b3a8c';
-    const hi = Math.max(...good.map(r => Math.max(r.c.gl, r.c.col === null ? -Infinity : r.c.col))), lo = Math.min(...good.map(r => Math.min(r.c.end, r.pile && !r.pile.bad ? r.pile.toe : Infinity)));
+    const hi = Math.max(...good.map(r => Math.max(r.c.gl, r.c.above ? r.c.above.level : -Infinity, r.c.col === null ? -Infinity : r.c.col))), lo = Math.min(...good.map(r => Math.min(r.c.end, r.pile && !r.pile.bad ? r.pile.toe : Infinity)));
     let W = Math.max(Math.max(...lay.x) + 130, 900);
     const v = (H - T - B) / Math.max(hi - lo, 1), y = z => T + (hi - z) * v, kids = [h('rect', { x: 0, y: 0, width: W, height: H, fill: '#fff' })];
     const st = nice((hi - lo) / 9); for (let z = Math.ceil(lo / st) * st; z <= hi + 1e-9; z += st) kids.push(h('line', { x1: 48, x2: W - 10, y1: y(z), y2: y(z), stroke: '#e9ecee' }), h('text', { x: 42, y: y(z) + 4, 'text-anchor': 'end' }, +z.toFixed(2)));
@@ -1266,7 +1289,8 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
       const X = lay.x[i], c = r.c, mid = (t, z, o) => h('text', Object.assign({ x: X, y: z, 'text-anchor': 'middle' }, o), t), NX = X + CW / 2 + 8;
       kids.push(mid(idOf(r.b), 18, { style: 'fill:#1f2a30;font-weight:600;font-size:12px' }), mid(isNum(r.at) && lay.k ? A.fix(r.at, 1) + ' m' : r.step && isNum(r.step) ? '+' + A.fix(r.step, 1) + ' m' : '', H - 52));
       if (!c) { kids.push(mid('Check log', T + 14, { style: 'fill:#b3261e' })); return; }
-      kids.push(mid('GL ' + c.gl.toFixed(2), y(c.gl) - 18));
+      kids.push(mid('GL ' + (c.above ? c.above.level : c.gl).toFixed(2), y(c.above ? c.above.level : c.gl) - 18));
+      if (c.above) { const a = y(c.above.level), z = y(c.gl); kids.push(h('rect', { x: X - CW / 2, y: a, width: CW, height: Math.max(0.5, z - a), fill: A.strataColour(c.above.grade), 'fill-opacity': 0.45, stroke: '#56636a', 'stroke-width': 0.8, 'stroke-dasharray': '3 2' }, h('title', {}, 'Assumed ' + c.above.grade + ' above the log, RL ' + c.above.level.toFixed(2) + ' to ' + c.gl.toFixed(2)))); }
       const g = []; c.layers.forEach(l => { const q = g[g.length - 1]; if (q && q.grade === l.grade) q.base = l.base; else g.push(Object.assign({}, l)); });
       g.forEach(q => { const a = y(q.top), z = y(q.base); kids.push(h('rect', { x: X - CW / 2, y: a, width: CW, height: Math.max(0.5, z - a), fill: A.strataColour(q.grade), stroke: '#8b949c', 'stroke-width': 0.6 }, h('title', {}, (q.grade || 'No grade') + ', RL ' + q.top.toFixed(2) + ' to ' + q.base.toFixed(2)))); if (z - a > 12) kids.push(mid(same(q.grade, PL.CORE_LOSS) ? 'loss' : q.grade, (a + z) / 2 + 4, { style: 'font-size:10px;fill:' + (/S\((III|II|I)\)/i.test(q.grade) ? '#fff' : '#1f2a30') })); });
       // SPT graph: N across, level down.
@@ -1301,6 +1325,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
       item(a => [h('rect', { x: a, y: ky - 7, width: 8, height: 14, fill: '#56636a' })], 8, 'Pile, COL to toe');
       if (rows.some(r => r.c && r.pile && !r.pile.bad && r.pile.toe < r.c.end - 1e-6)) item(a => [h('rect', { x: a, y: ky - 7, width: 8, height: 14, fill: '#fff', stroke: '#56636a', 'stroke-dasharray': '3 2' })], 8, 'Pile in assumed ground below the log');
     }
+    if (good.some(r => r.c.above)) item(a => [h('rect', { x: a, y: ky - 7, width: 12, height: 14, fill: '#d5d8da', 'fill-opacity': 0.45, stroke: '#56636a', 'stroke-dasharray': '3 2' })], 12, 'Assumed ground above the log');
     item(a => [h('line', { x1: a, x2: a + 16, y1: ky, y2: ky, stroke: INK, 'stroke-width': 1.4 }), h('circle', { cx: a + 8, cy: ky, r: 3, fill: INK })], 16, 'SPT N used for the layer');
     item(a => [h('path', { d: 'M' + a + ' ' + (ky - 4) + 'l8 4l-8 4z', fill: INK })], 8, 'N of 100 or more, part penetration, or R');
     if (good.some(r => r.c.water !== null)) item(a => [h('path', { d: 'M' + (a + 4) + ' ' + (ky + 4) + 'l-4 -7h8z', fill: '#257de0' })], 8, 'Water level');
@@ -1429,12 +1454,12 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
   }
   // Pile IDs whose loads came from a stress class, for the class note in the basis.
   const classPiles = P => results(P).filter(c => c && c.source === 'class').map(c => ({ use: true, mode: 'stress', id: c.pileId }));
-  function csvText(a) { A = a; const P = A.project(), t = PL.socketColumns(HEAD, exportRows(P), HEAD.indexOf('Socket (m)')); return A.toCsv([['Site', P.info.site], ['Job no.', P.info.job], ['Designer', P.info.designer], ['Summary', countText(results(P))], ...A.basis(classPiles(P)).concat(NOTE).map(x => ['Basis', x]), [], t.head, ...t.rows]); }
+  function csvText(a) { A = a; const P = A.project(), t = PL.socketColumns(HEAD, exportRows(P), HEAD.indexOf('Socket (m)')); return A.toCsv([['Site', P.info.site], ['Job no.', P.info.job], ['Designer', P.info.designer], ['App', 'Pile Length v' + PL.VERSION], ['Summary', countText(results(P))], ...A.basis(classPiles(P)).concat(NOTE).map(x => ['Basis', x]), [], t.head, ...t.rows]); }
   function buildReport(a) {
     A = a; const { h } = A, P = A.project(), rows = exportRows(P), pick = ['No.', 'Reference', 'Borehole', 'Pile', 'COL RL (mSHD)', 'Length (m)', 'Toe RL (mSHD)', 'Toe grade', 'Assumed ground (m)', 'Working load (kN)', 'DA1-1 comp. (kN)', 'DA1-2 comp. (kN)', 'DA1-1 tension (kN)', 'DA1-2 tension (kN)', 'Rc DA1-1 (kN)', 'Rc DA1-2 (kN)', 'UR DA1-1', 'UR DA1-2', 'UR shaft', 'UR tension DA1-1', 'UR tension DA1-2', 'Socket (m)', 'Governing', 'Shortest that works (m)', 'Result'].map(k => HEAD.indexOf(k)).filter(i => !/tension/.test(HEAD[i]) || rows.some(r => PL.num(r[i]) > 0)), last = HEAD.length - 1;
     const t = PL.socketColumns(pick.map(i => HEAD[i]), rows.map(r => pick.map(i => r[i])), pick.indexOf(HEAD.indexOf('Socket (m)')));
     // Tension columns are printed only when a pile has tension, so the table fits the page.
-    document.getElementById('report').replaceChildren(h('h1', {}, 'Pile length check'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB')].filter(Boolean).join(' | ')), h('p', {}, countText(results(P))),
+    document.getElementById('report').replaceChildren(h('h1', {}, 'Pile length check'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB'), 'Pile Length v' + PL.VERSION].filter(Boolean).join(' | ')), h('p', {}, countText(results(P))),
       h('table', {}, h('thead', {}, h('tr', {}, t.head.map(x => h('th', {}, A.T(x))))), h('tbody', {}, t.rows.map(r => h('tr', {}, r.map(x => h('td', {}, x)))))),
       h('h3', {}, 'Basis'), h('ul', {}, A.basis(classPiles(P)).concat(NOTE).map(x => h('li', {}, A.basisText(x)))), ...(rows.some(r => r[last]) ? [h('h3', {}, 'Remarks'), h('ul', {}, rows.filter(r => r[last]).map(r => h('li', {}, 'No. ' + r[0] + (r[1] ? ', ' + r[1] : '') + ' (' + r[2] + ' / ' + r[3] + '): ', A.T(r[last]))))] : []));
   }
@@ -2364,11 +2389,11 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
   const asBorehole = b => Object.assign(PL.newBorehole(), { id: String(b.v.id || '').trim(), e: b.v.e, n: b.v.n, gl: b.v.gl, wt: b.v.wt, wts: b.v.wts, start: 0, layers: b.rows.map(r => ({ depth: r.depth, n: r.n, grade: r.grade, desc: r.desc, nsf: r.nsf, ...(r.loss ? { loss: true } : {}) })) });
   const idKey = id => String(id || '').replace(/\s/g, '').toUpperCase();
   const inProject = b => A.project().boreholes.findIndex(y => idKey(y.id) === idKey(b.v.id));
-  // Puts one checked borehole into the project. A borehole already there keeps its COL, assumed ground and sandwich choices.
+  // Puts one checked borehole into the project. A borehole already there keeps its COL, actual ground level, assumed ground and sandwich choices.
   function addToProject(b) {
     const P = A.project(), x = asBorehole(b), info = b.read.pages.map(p => S.pages.get(p)), old = inProject(b);
     x.source = info[0].file + ', pages ' + info.map(i => i.n).join(', ') + ' (' + [...new Set(info.map(i => i.how))].join(', ') + ')';
-    if (old >= 0) { const o = P.boreholes[old]; Object.assign(x, { id: o.id, cut: o.cut, ext: o.ext, sandwich: o.sandwich || {} }, o.hide ? { hide: true } : {}); P.boreholes[old] = x; } else P.boreholes.push(x);
+    if (old >= 0) { const o = P.boreholes[old]; Object.assign(x, { id: o.id, cut: o.cut, agl: PL.isBlank(o.agl) ? '' : o.agl, ext: o.ext, sandwich: o.sandwich || {} }, o.hide ? { hide: true } : {}); P.boreholes[old] = x; } else P.boreholes.push(x);
     b.state = 'done'; b.edited = false; return x;
   }
   async function confirmBh(b) {
@@ -2530,7 +2555,8 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
   // Typesets variables in wording written by the app: Beta becomes β, fs becomes f with a subscript s. {γ|Rd} gives any other symbol.
   // Not for text the user typed, nor for CSV, where cells stay plain.
   const SYMBOLS = { "sv'": ['σ′', 'v'], Beta: ['β'], Alpha: ['α'], fs: ['f', 's'], qb: ['q', 'b'], Qs: ['Q', 's'], Qb: ['Q', 'b'], cu: ['c', 'u'], Rc: ['R', 'c'], Rt: ['R', 't'], MF: ['γ', 'Rd'] };
-  const T = t => typeof t !== 'string' ? t : t.split(/(sv'|\b(?:Beta|Alpha|fs|qb|Qs|Qb|cu|Rc|Rt|MF)\b|\{[^{}|]+\|[^{}]*\}|kN\/m3|\bm2\b| x (?=\S)|\(x )/).map(x => {
+  const T = t => typeof t !== 'string' ? t : t.split(/(sv'|\b(?:Beta|Alpha|fs|qb|Qs|Qb|cu|Rc|Rt|MF)\b|\{[^{}|]+\|[^{}]*\}|kN\/m3|\bm2\b|\bDA1-[12]\b| x (?=\S)|\(x )/).map(x => {
+    if (/^DA1-[12]$/.test(x)) return h('span', { class: 'sym' }, x);   // never split at the hyphen
     const own = /^\{(.+)\|(.*)\}$/.exec(x), v = own ? [own[1], own[2]] : Object.prototype.hasOwnProperty.call(SYMBOLS, x) ? SYMBOLS[x] : null;
     return v ? h('span', { class: 'sym' }, v[0], v[1] && h('sub', {}, v[1])) : { 'kN/m3': 'kN/m³', m2: 'm²', ' x ': ' × ', '(x ': '(×\u00a0' }[x] || x;
   });
@@ -2679,7 +2705,8 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
   function strataPlot(b, marks) {
     const start = PL.num(PL.isBlank(b.start) ? 0 : b.start), ds = b.layers.map(l => PL.num(l.depth));
     if (!ds.length || ds.some((d, i) => !(d > (i ? ds[i - 1] : start)))) return h('p', { class: 'muted' }, 'The strata plot appears once the depths are complete.');
-    const max = ds[ds.length - 1], H = 560, y = d => 14 + d / max * (H - 30), gl = PL.num(b.gl), kids = [];
+    const add = PL.groundAbove(b), up = add ? add.height : 0, max = ds[ds.length - 1], H = 560, y = d => 14 + (d + up) / (max + up) * (H - 30), gl = PL.num(b.gl), kids = [];
+    if (add) { kids.push(h('rect', { x: 46, y: y(-up), width: 62, height: Math.max(0.5, y(0) - y(-up) - 1), fill: strataColour(add.grade), 'fill-opacity': 0.45, stroke: '#56636a', 'stroke-dasharray': '3 2' })); if (y(0) - y(-up) > 13) kids.push(h('text', { x: 77, y: (y(0) + y(-up)) / 2 + 4, 'text-anchor': 'middle', style: 'fill:#1b2126' }, add.grade)); }
     const groups = [];
     b.layers.forEach((l, i) => { const g = groups[groups.length - 1]; if (g && g.grade === l.grade) g.base = ds[i]; else groups.push({ grade: l.grade, top: i ? ds[i - 1] : start, base: ds[i] }); });
     groups.forEach(g => {
@@ -2692,7 +2719,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     const stepD = max > 30 ? 10 : 5;
     for (let d = 0; d <= max; d += stepD) kids.push(h('text', { x: 40, y: y(d) + 4, 'text-anchor': 'end' }, d + ' m'));
     const w = PL.num(b.wt), c = PL.num(b.cut);
-    const mark = (d, t, col) => { if (d >= 0 && d <= max) kids.push(h('line', { x1: 44, x2: 150, y1: y(d), y2: y(d), stroke: col, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }), h('text', { x: 153, y: y(d) + 4 }, t)); };
+    const mark = (d, t, col) => { if (d >= -up && d <= max) kids.push(h('line', { x1: 44, x2: 150, y1: y(d), y2: y(d), stroke: col, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }), h('text', { x: 153, y: y(d) + 4 }, t)); };
     mark(w, 'Water', '#257de0'); if (!Number.isNaN(c)) mark(gl - c, 'COL', '#1b2126');
     return h('svg', { viewBox: '0 0 190 ' + H, role: 'img', 'aria-label': 'Strata for borehole ' + b.id }, kids);
   }
@@ -2706,6 +2733,16 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
       line.split('\t').forEach((v, j) => { const k = keys[col + j]; if (!k) return; b.layers[row + i][k] = k === 'nsf' ? /^(y|yes|true|1)$/i.test(v.trim()) : k === 'desc' || k === 'grade' ? v.trim() : typed(v); });
     });
     changed(); draw(); toast('Pasted. Check the values against the log.');
+  }
+  // What is assumed between the logged and the actual ground level.
+  function abovePart(b) {
+    const a = PL.groundAbove(b), gl = PL.num(b.gl), agl = PL.num(b.agl), cut = PL.num(b.cut), blank = PL.isBlank(b.agl);
+    const high = cut > (a ? a.level : gl) + 1e-6 && h('div', { class: 'box wrn' }, 'COL ' + m2(cut) + ' is above the ' + (a ? 'actual' : 'logged') + ' ground level. Enter the actual ground RL above to calculate this borehole.');
+    if (!a) return [h('p', {}, blank || Number.isNaN(agl) ? 'None. If the site is now higher than when it was logged, enter the actual ground RL above.' : 'The actual ground RL is not above the logged ground RL, so nothing is added. COL sets the top of the pile.'), high];
+    const others = P.boreholes.filter(x => x !== b && PL.num(x.agl) !== a.level);
+    return [h('p', {}, 'Assumed for ' + m2(a.height) + ' m, RL ' + m2(gl) + ' to ' + m2(a.level) + ': ' + a.grade + ', N = ' + a.n + (a.nsf ? ', with NSF' : '') + '. Copied from the top layer, lowest N.'),
+      h('p', { class: 'muted' }, 'Its weight is added to the stress used for NSF. New fill can cause NSF in soft layers below it, so check which layers are ticked.'), high,
+      others.length > 0 && h('button', { onclick: async () => { const differ = others.filter(x => !PL.isBlank(x.agl)).length; if (differ && !await PLAsk.ask({ title: 'Use RL ' + m2(a.level) + ' for all boreholes?', text: differ + (differ > 1 ? ' boreholes have' : ' borehole has') + ' a different actual ground RL, which will be replaced.', ok: 'Use for all' })) return; P.boreholes.forEach(x => { x.agl = a.level; }); changed(); draw(); toast('Actual ground RL ' + m2(a.level) + ' set for all boreholes. Those logged at or above it are not changed by it.'); } }, 'Use RL ' + m2(a.level) + ' for all boreholes')];
   }
   function boreholeScreen() {
     const add = () => { P.boreholes.push(PL.newBorehole()); bhAt = P.boreholes.length - 1; changed(); draw(); };
@@ -2734,7 +2771,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
         h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0' }, live(() => b.id || 'New borehole')), h('button', { class: 'quiet', style: 'margin-left:auto', onclick: async () => { if (await PLAsk.ask({ title: 'Delete borehole ' + (b.id || '') + '?', text: 'Its levels and layers are removed from the project. This cannot be undone.', ok: 'Delete borehole', danger: true })) { P.boreholes.splice(bhAt, 1); changed(); draw(); } } }, 'Delete borehole')),
         live(() => box('err', PL.boreholeProblems(P, b).head)),
         steady(() => { const n = undecided(b); return n > 0 && h('div', { class: 'box wrn' }, n + (n > 1 ? ' sandwiched layers are' : ' sandwiched layer is') + ' not decided yet. ', h('button', { onclick: toSandwich }, 'Go to sandwiched layers')); }),
-        h('div', { class: 'heads' }, head('id', 'Borehole ID', 1), head('gl', 'Ground RL (mSHD)'), head('cut', 'Default COL RL (mSHD)'), head('wt', 'Water depth below GL (m)'), head('start', 'Log start depth (m)'), head('e', 'Easting'), head('n', 'Northing')),
+        h('div', { class: 'heads' }, head('id', 'Borehole ID', 1), head('gl', 'Ground RL in log (mSHD)'), head('agl', 'Actual ground RL, if higher'), head('cut', 'Default COL RL (mSHD)'), head('wt', 'Water depth below GL (m)'), head('start', 'Log start depth (m)'), head('e', 'Easting'), head('n', 'Northing')),
         h('label', { class: 'field wide' }, 'All water depths', input(b, 'wts', { 'data-text': '1', 'aria-label': 'All recorded water depths (m)', placeholder: 'Every recorded depth in m, separated by commas' })),
         live(() => { const w = PL.waterBelowHighest(b), top = PL.highestWater(b); return h('div', {}, w ? h('div', { class: 'box wrn' }, 'The highest recorded water level is ' + m2(w.v) + ' m below ground. It is recommended over ' + m2(PL.num(b.wt)) + ' m. ', h('button', { onclick: () => { b.wt = w.v; changed(); draw(); } }, 'Use highest level')) : null, top && b.layers.some(l => l.nsf) ? h('p', { class: 'msg muted' }, 'With NSF layers, a higher water level lowers the calculated NSF. Check a lower level too.') : null); }),
         h('p', { class: 'muted' }, 'Enter the depth at the base of each interval. You can paste a block copied from Excel into any cell; columns fill in the order shown.'),
@@ -2742,12 +2779,13 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
         h('div', { class: 'scroll' }, h('table', { class: 'edit layers' }, h('thead', {}, h('tr', {}, ['', 'Base depth (m)', 'SPT N / R', 'Grade', 'Description', 'NSF', '', ''].map(x => h('th', {}, x)))),
           h('tbody', {}, b.layers.map((l, i) => h('tr', {}, h('td', { class: 'muted num' }, i + 1), cell(l, 'depth', i, 0), cell(l, 'n', i, 1), cell(l, 'grade', i, 2), cell(l, 'desc', i, 3), h('td', {}, check(l, 'nsf', 'NSF')), h('td', {}, h('button', { class: 'quiet', 'aria-label': 'Remove layer ' + (i + 1), onclick: () => { b.layers.splice(i, 1); changed(); draw(); } }, 'Remove')), rowMsg[i]))))),
         h('button', { style: 'margin-top:8px', onclick: () => { b.layers.push(PL.newLayer()); changed(); draw(); const r = document.querySelectorAll('.bhl table.edit tbody tr'); r[r.length - 1].querySelector('input').focus(); } }, 'Add layer'),
+        h('h3', {}, 'Ground above the log'), steady(() => abovePart(b)),
         h('h3', {}, 'Ground below borehole termination'),
         live(() => { try { const x = PL.extension(P, b); return h('p', {}, x.extra ? 'Assumed for ' + x.extra + ' m: ' + x.grade + ', N = ' + x.n + '. ' + x.source + '.' : x.note); } catch (e) { return h('p', { class: 'err' }, e.message); } }),
         h('label', { class: 'check' }, check(b.ext, 'override', 'Set assumed ground', draw), 'Set the assumed ground myself'),
         b.ext.override && h('div', { class: 'heads' }, h('label', {}, 'Grade', select(b.ext, 'grade', allGrades(), 'Assumed grade')), h('label', {}, 'SPT N / R', numIn(b.ext, 'n', 'Assumed N')))),
         h('div', { id: 'sandwiched' }, steady(() => sandwichPart(b)))),
-      h('section', { class: 'panel' }, live(() => strataPlot(b, PL.sandwiches(P, b).list)), h('p', { class: 'msg muted' }, 'Orange bar: sandwiched layer. Red bar: NSF layer.')));
+      h('section', { class: 'panel' }, live(() => strataPlot(b, PL.sandwiches(P, b).list)), h('p', { class: 'msg muted' }, 'Orange bar: sandwiched layer. Red bar: NSF layer. Dashed box: assumed ground above the log.')));
   }
 
   // ---------- sandwiched layers (on the Boreholes page) ----------
@@ -2797,13 +2835,13 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
 
   // ---------- pile types ----------
   function pileScreen() {
-    const cols = ['Use', 'Pile ID', 'Loads from', 'Working load (kN)', 'DA1-1 comp. (kN)', 'DA1-2 comp. (kN)', 'DA1-1 tension (kN)', 'DA1-2 tension (kN)', 'COL RL (blank = borehole)', 'FEL RL (-S only)', 'Shaft factor', '', ''];
+    const cols = ['Use', 'Pile ID', 'Loads from', 'Working load (kN)', 'DA1-1 comp. (kN)', 'DA1-2 comp. (kN)', 'DA1-1 tension (kN)', 'DA1-2 tension (kN)', 'COL RL (blank = borehole)', 'FEL RL (-S only)', 'Shaft factor', ''];
     const row = p => {
       const loads = live(() => { try { const r = PL.resolvePile(P, p); return [h('span', { class: 'msg muted' }, r.typeName.charAt(0).toUpperCase() + r.typeName.slice(1) + ', D = ' + fix(r.diameter * 1000, 0) + ' mm, class ' + r.cls + (r.tension ? ', tension' : '') + (r.group ? ', group ' + r.group : '') + (r.exclude ? ', no positive friction above FEL' : '')), r.warnings.map(w => h('div', { class: 'msg wrn' }, w))]; } catch (e) { return h('span', { class: 'msg err' }, e.message); } });
       const load = (k, l) => h('td', {}, p.mode === 'loads' ? numIn(p, k, l) : live(() => { try { return h('div', { class: 'num', style: 'padding:0 8px' }, kN(PL.resolvePile(P, Object.assign({}, p, { t1: '', t2: '', id: p.id.replace(/T(?=(G\d+)?(-S)?$)/i, '') }))[k])); } catch (e) { return '-'; } }));
-      return h('tr', {}, h('td', {}, check(p, 'use', 'Use')), h('td', { style: 'min-width:130px' }, textIn(p, 'id', 'Pile ID')), h('td', { style: 'min-width:125px' }, select(p, 'mode', [['stress', 'Stress class'], ['loads', 'Entered loads']], 'Loads from', draw)),
+      return [h('tr', { class: 'entry' }, h('td', {}, check(p, 'use', 'Use')), h('td', { style: 'min-width:130px' }, textIn(p, 'id', 'Pile ID')), h('td', { style: 'min-width:125px' }, select(p, 'mode', [['stress', 'Stress class'], ['loads', 'Entered loads']], 'Loads from', draw)),
         load('wl', 'Working load'), load('c1', 'DA1-1 compression'), load('c2', 'DA1-2 compression'), h('td', {}, numIn(p, 't1', 'DA1-1 tension')), h('td', {}, numIn(p, 't2', 'DA1-2 tension')), h('td', {}, numIn(p, 'col', 'COL RL')), h('td', {}, numIn(p, 'fel', 'FEL RL')), h('td', {}, numIn(p, 'shaftFactor', 'Shaft factor')),
-        h('td', {}, h('button', { class: 'quiet', onclick: () => { P.piles.splice(P.piles.indexOf(p), 1); changed(); draw(); } }, 'Remove')), h('td', { style: 'min-width:260px' }, loads));
+        h('td', {}, h('button', { class: 'quiet', onclick: () => { P.piles.splice(P.piles.indexOf(p), 1); changed(); draw(); } }, 'Remove'))), h('tr', {}, h('td'), h('td', { colspan: cols.length - 1 }, loads))];
     };
     return h('section', { class: 'panel' }, h('h2', {}, 'Pile types'),
       h('p', { class: 'muted' }, 'ID form: ' + PL.ID_FORM + '. Types: ' + Object.entries(PL.PILE_TYPES).map(([k, v]) => k + ' = ' + v).join(', ') + '. T = tension pile, G = group, -S = no positive shaft friction above FEL. Example: BP1800AG1-S.'),
@@ -2829,7 +2867,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     if (c.status === 'none') return [h('div', { class: 'err' }, h('strong', {}, 'No length works')), h('div', { class: 'msg muted' }, 'Governing: ' + c.result.governing), c.undecided > 0 && h('span', { class: 'tag' }, 'Sandwiched layer undecided')];
     const r = c.result;
     return [h('div', { class: 'big' }, fix(r.L, 1) + ' m'), h('div', { class: 'msg muted' }, 'Toe ' + m2(r.toe) + ' mSHD, ' + r.toeLayer.grade), h('div', { class: 'msg muted' }, r.governing),
-      r.beyond > 1e-6 && h('span', { class: 'tag' }, 'Assumed ground: ' + m2(r.beyond) + ' m'), c.other && c.other.L !== r.L && h('span', { class: 'tag' }, 'NSF stress method changes length'), c.undecided > 0 && h('span', { class: 'tag' }, 'Sandwiched layer undecided')];
+      c.prof.above && h('span', { class: 'tag' }, 'Assumed ground above log: ' + m2(c.prof.above.used) + ' m'), r.beyond > 1e-6 && h('span', { class: 'tag' }, 'Assumed ground: ' + m2(r.beyond) + ' m'), c.other && c.other.L !== r.L && h('span', { class: 'tag' }, 'NSF stress method changes length'), c.undecided > 0 && h('span', { class: 'tag' }, 'Sandwiched layer undecided')];
   }
   function resultsScreen() {
     if (!P.boreholes.length || !P.piles.some(p => p.use)) return h('section', { class: 'panel' }, h('h2', {}, 'Results'), h('p', {}, 'Add at least one borehole and one pile type in use. Results then appear here.'));
@@ -2948,6 +2986,10 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     const hit = P.boreholes.map(b => { const w = PL.waterBelowHighest(b); return w && b.id + ' uses ' + m2(PL.num(b.wt)) + ' m, highest ' + m2(w.v) + ' m'; }).filter(Boolean);
     return hit.length ? 'Water depth lower than the highest recorded level: ' + hit.join('; ') + '.' : null;
   }
+  function aboveNote() {
+    const hit = P.boreholes.map(b => { const a = PL.groundAbove(b); return a && b.id + ' to RL ' + m2(a.level) + ' (' + m2(a.height) + ' m of ' + a.grade + ', N ' + a.n + (a.nsf ? ', with NSF' : '') + ')'; }).filter(Boolean);
+    return hit.length ? 'Actual ground higher than the log, filled with the properties of the top layer: ' + hit.join('; ') + '.' : null;
+  }
   function basis(piles) {
     const f = P.factors, t = P.targets, s = P.search, dp = PL.usesDriven(P), sls = PL.slsChoice(P);
     const resist = g => 'DA1-1 base ' + g.gb1 + ', shaft ' + g.gs1 + ', tension ' + g.gt1 + '; DA1-2 base ' + g.gb2 + ', shaft ' + g.gs2 + ', tension ' + g.gt2;
@@ -2956,7 +2998,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
       (dp ? 'Resistance factors, piles other than driven: ' : 'Resistance factors: ') + resist(f) + '; shaft-only ' + f.fsShaft + (dp ? ' for all piles.' : '.'), dp && 'Resistance factors, driven piles (DP): ' + resist(P.driven) + '.',
       sls && 'DA1-2 resistance factors are those ' + sls + ' explicit verification of SLS (NA to SS EN 1997-1:2010).',
       'Target UR: ' + PL.CASES.map(c => c.name + ' ' + t[c.key]).join('; ') + '.',
-      'Search: ' + s.step + ' m steps to ' + (s.extra || 0) + ' m below borehole termination' + (PL.isBlank(s.maxTotal) ? '' : ', total length limited to ' + s.maxTotal + ' m') + '.', P.checks.socketOn && 'Rock base value: the toe must be at least ' + P.checks.socketMult + ' x diameter into a rock grade to use its base value; until then the lower value above applies.', waterNote(), capNote(), lossNote(), ...sandwichNotes(), classNote(piles), SCOPE].filter(Boolean);
+      'Search: ' + s.step + ' m steps to ' + (s.extra || 0) + ' m below borehole termination' + (PL.isBlank(s.maxTotal) ? '' : ', total length limited to ' + s.maxTotal + ' m') + '.', P.checks.socketOn && 'Rock base value: the toe must be at least ' + P.checks.socketMult + ' x diameter into a rock grade to use its base value; until then the lower value above applies.', aboveNote(), waterNote(), capNote(), lossNote(), ...sandwichNotes(), classNote(piles), SCOPE].filter(Boolean);
   }
   const basisText = x => x.startsWith('Design parameter set: ') ? x : T(x);   // a set keeps the name the user gave it
   function toCsv(rows) {
@@ -2966,15 +3008,20 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
   }
   function csvText() {
     const t = PL.socketColumns(COLS, resultRows().rows, 27);
-    return toCsv([['Site', P.info.site], ['Job no.', P.info.job], ['Designer', P.info.designer], ...basis().map(x => ['Basis', x]), [], t.head, ...t.rows]);
+    return toCsv([['Site', P.info.site], ['Job no.', P.info.job], ['Designer', P.info.designer], ['App', 'Pile Length v' + PL.VERSION], ...basis().map(x => ['Basis', x]), [], t.head, ...t.rows]);
   }
   function exportCsv() { download(fileName('_results.csv'), csvText(), 'text/csv'); }
   function buildReport() {
-    const pick = [0, 1, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 22, 23, 24, 25, 26, 27, 28], { rows } = resultRows(), notes = rows.filter(r => r[29]);
+    const { R, rows } = resultRows(), tension = rows.some(r => PL.num(r[14]) > 0 || PL.num(r[15]) > 0);
+    // Tension columns are printed only when a pile has tension.
+    const pick = [0, 1, 4, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 22, 23, 24, 25, 26, 27, 28].filter(i => tension || ![14, 15, 25, 26].includes(i));
+    // One line where a pile type has the same remark at several boreholes.
+    const notes = []; R.piles.forEach((p, i) => R.rows.forEach(({ bh, cells }) => [cells[i].status === 'ok' ? '' : cells[i].message, ...(cells[i].status === 'error' ? [] : cells[i].warnings)].filter(Boolean).forEach(text => {
+      const same = notes.find(n => n.at === i && n.text === text); if (same) same.bh.push(bh.id); else notes.push({ at: i, pile: p.id, text, bh: [bh.id] }); })));
     const t = PL.socketColumns(pick.map(i => COLS[i]), rows.map(r => pick.map(i => i === 7 && r[2] !== 'OK' ? r[2] : r[i])), pick.indexOf(27));
-    $('report').replaceChildren(h('h1', {}, 'Pile length summary'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB')].filter(Boolean).join(' | ')), P.info.notes && h('p', {}, P.info.notes),
+    $('report').replaceChildren(h('h1', {}, 'Pile length summary'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB'), 'Pile Length v' + PL.VERSION].filter(Boolean).join(' | ')), P.info.notes && h('p', {}, P.info.notes),
       h('table', {}, h('thead', {}, h('tr', {}, t.head.map(x => h('th', {}, T(x))))), h('tbody', {}, t.rows.map(r => h('tr', {}, r.map(x => h('td', {}, x)))))),
-      h('h3', {}, 'Design basis'), h('ul', {}, basis().map(x => h('li', {}, basisText(x)))), ...(notes.length ? [h('h3', {}, 'Remarks'), h('ul', {}, notes.map(r => h('li', {}, r[0] + ' / ' + r[1] + ': ', T(r[29]))))] : []));
+      h('h3', {}, 'Design basis'), h('ul', {}, basis().map(x => h('li', {}, basisText(x)))), ...(notes.length ? [h('h3', {}, 'Remarks'), h('ul', {}, notes.map(n => h('li', {}, n.pile + ' at ' + n.bh.join(', ') + ': ', T(n.text))))] : []));
   }
   function printReport() { buildReport(); window.print(); }
   async function deleteSet(name) {
@@ -3013,10 +3060,10 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     const y = window.scrollY; refreshers = [];
     const nav = [['project', 'Project'], ['logs', 'Log reader'], ['plan', 'BH Plan'], ['boreholes', 'Boreholes'], ['piles', 'Pile types'], ['results', 'Results'], ['check', 'Length check']];
     $('app').replaceChildren(
-      h('header', { class: 'bar' }, h('h1', {}, 'Pile Length'), h('nav', {}, nav.map(([k, l]) => h('button', { 'aria-current': tab === k ? 'page' : null, onclick: () => { tab = k; draw(); window.scrollTo(0, 0); } }, l))),
+      h('header', { class: 'bar' }, h('h1', {}, 'Pile Length', h('small', {}, 'v' + PL.VERSION)), h('nav', {}, nav.map(([k, l]) => h('button', { 'aria-current': tab === k ? 'page' : null, onclick: () => { tab = k; draw(); window.scrollTo(0, 0); } }, l))),
         h('div', { class: 'actions' }, h('button', { onclick: async () => { if (await replaceOk('Start a new project?', 'Start new project')) { load(PL.newProject()); tab = 'project'; draw(); } } }, 'New'),
           h('button', { onclick: async () => { if (await replaceOk('Open another project?', 'Choose a file')) pickFile('.json,.pile.json', async f => { load(normalise(JSON.parse(await f.text()))); draw(); toast('Opened ' + f.name); }); } }, 'Open'),
-          h('button', { onclick: () => { download(fileName('.pile.json'), JSON.stringify(P, null, 1), 'application/json'); toast('Project file saved to your downloads folder.'); } }, 'Save'),
+          h('button', { onclick: () => { download(fileName('.pile.json'), JSON.stringify(Object.assign({}, P, { appVersion: PL.VERSION }), null, 1), 'application/json'); toast('Project file saved to your downloads folder.'); } }, 'Save'),
           h('button', { onclick: async () => { if (await replaceOk('Import a workbook?', 'Choose a workbook')) pickFile('.xlsm,.xlsx', async f => { const r = await PLImport.importWorkbook(await f.arrayBuffer()); load(r.project, r.notes); tab = 'boreholes'; draw(); toast('Imported ' + r.project.boreholes.length + ' boreholes and ' + r.project.piles.length + ' pile types.'); }); } }, 'Import workbook'))),
       h('main', {}, notices.length ? h('div', { class: 'box info' }, h('strong', {}, 'Import notes'), h('ul', {}, notices.map(x => h('li', {}, T(x)))), h('button', { class: 'quiet', onclick: () => { notices = []; draw(); } }, 'Dismiss')) : '',
         ...[{ project: projectScreen, logs: logScreen, boreholes: boreholeScreen, piles: pileScreen, results: resultsScreen, check: () => PLCheck.screen(checkKit), plan: planScreen }[tab]()].flat(9).filter(Boolean)));
