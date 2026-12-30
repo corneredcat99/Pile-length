@@ -165,6 +165,7 @@
       } catch (e) { notes.push(p.id + ': ' + e.message); }
       P.piles.push(p);
     }
+    root.PL.upgradeDriven(null, P);
     notes.push('The workbook\'s 40 m limit on total length was not imported. The search runs to ' + P.search.extra + ' m below borehole termination.');
     if (P.boreholes.some(b => b.layers.some(l => l.nsf))) { const m = PL.nsfMissing(P); notes.push('NSF uses Beta by soil: Fill 0.35, F1 0.35, F2 0.25, M 0.22. The workbook uses 0.25 for every soil.' + (m.length ? ' NSF layers in ' + m.join(', ') + ' have no Beta, so add it under Project > Negative skin friction before using the results.' : '')); }
     return { project: P, notes };

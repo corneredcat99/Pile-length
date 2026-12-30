@@ -33,7 +33,7 @@ main { padding: 18px var(--side) 60px; }
 @media (min-width: 700px) { .board, .job-info, .parts { grid-template-columns: repeat(2, minmax(0, 1fr)); } .factors-card, .nsf-card, .classes-card { grid-column: span 2; } }
 @media (min-width: 1000px) { .board, .parts { grid-template-columns: repeat(3, minmax(0, 1fr)); } .job-info { grid-template-columns: repeat(4, minmax(0, 1fr)); } .factors-card, .nsf-card { grid-column: span 3; } .classes-card { grid-column: auto; } }
 @media (min-width: 1450px) { .board { grid-template-columns: repeat(4, minmax(0, 1fr)); } .factors-card { grid-column: span 2; } }
-table.edit.wide, table.factors { width: 100%; } table.factors th:not(:first-child) { width: 18%; } table.sets th:first-child { width: 15%; } .factors span { padding-right: 8px; }
+table.edit.wide, table.factors { width: 100%; } table.factors td { width: 13%; } table.factors td:first-child { width: auto; } .factors th.group { text-align: center; border-bottom-color: var(--line); } .factors .edge { border-left: 1px solid var(--line); } label.sls { flex-wrap: wrap; margin-bottom: 8px; } table.sets th:first-child { width: 15%; } .factors span { padding-right: 8px; }
 @media (min-width: 1000px) { .halves { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 32px; } } .halves .field { max-width: 460px; } th.mid { text-align: center; }
 .field.tick input { justify-self: end; margin: 7px 0; }
 .field { display: grid; grid-template-columns: 1fr 130px; gap: 10px; align-items: center; margin-bottom: 6px; } .field.wide { grid-template-columns: 110px 1fr; }

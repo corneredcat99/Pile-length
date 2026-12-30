@@ -54,14 +54,26 @@
   const rockGrades = () => [...new Set(PL.activeRules(P).filter(r => r.competent).flatMap(PL.gradesOf))];
 
   // ---------- project settings ----------
+  // Fills the DA1-2 resistance factors of both groups. Reads "Own values" once any of them is typed over.
+  function slsField() {
+    const now = PL.slsChoice(P), pick = h('select', { 'aria-label': 'DA1-2 resistance factors', onchange: e => { PL.setSls(P, e.target.value); changed(); draw(); toast('DA1-2 resistance factors set for bored and driven piles.'); } },
+      !now && h('option', { value: '', selected: true, disabled: true }, 'Own values'), [['with', 'With explicit verification of SLS'], ['without', 'Without explicit verification of SLS']].map(([v, l]) => h('option', { value: v, selected: v === now }, l)));
+    return h('label', { class: 'inline sls' }, 'DA1-2 resistance factors', pick);
+  }
+  const drivenNote = () => PL.usesDriven(P) && PL.drivenAsBored(P) ? h('div', { class: 'box info' }, 'Driven piles in this project use the same resistance factors as bored piles. Projects saved before driven piles had their own are kept this way, so that lengths do not change on opening. ', h('button', { onclick: () => { PL.useDrivenFactors(P); changed(); draw(); toast('Driven pile factors set. DP lengths are recalculated.'); } }, 'Use driven pile factors')) : null;
   // One row per demand case: its target UR and the factors that apply to it.
   function factorTable() {
-    const f = P.factors, rows = { c1: ['mfC1', 'gb1', 'gs1'], c2: ['mfC2', 'gb2', 'gs2'], shaft: [null, null, 'fsShaft'], t1: ['mfT1', null, 'gt1'], t2: ['mfT2', null, 'gt2'] }, names = ['Model factor', 'Base resistance factor', 'Shaft resistance factor'];
-    return h('div', { class: 'scroll' }, h('table', { class: 'edit factors' }, h('thead', {}, h('tr', {}, h('th', {}, 'Demand case'), ['Target UR', 'Model factor MF', 'Base resistance factor {γ|b}', 'Shaft resistance factor {γ|s}'].map(x => h('th', { class: 'num' }, T(x))))),
+    const f = P.factors, d = P.driven, na = () => h('span', { class: 'muted', title: 'Does not apply' }, '\u2013');
+    const rows = { c1: ['mfC1', 'gb1', 'gs1'], c2: ['mfC2', 'gb2', 'gs2'], shaft: [null, null, 'fsShaft'], t1: ['mfT1', null, 'gt1'], t2: ['mfT2', null, 'gt2'] }, num = 'num', edge = 'num edge';
+    const cell = (o, k, label, cls) => h('td', { class: cls }, k ? numIn(o, k, label) : na());
+    return h('div', { class: 'scroll' }, h('table', { class: 'edit factors' }, h('thead', {},
+      h('tr', {}, h('th', { rowspan: 2 }, 'Demand case'), h('th', { rowspan: 2, class: num }, 'Target UR'), h('th', { rowspan: 2, class: num }, T('Model factor MF')), h('th', { colspan: 2, class: 'group edge' }, 'Bored and other piles'), h('th', { colspan: 2, class: 'group edge' }, 'Driven piles (DP)')),
+      h('tr', {}, ['Base {γ|b}', 'Shaft {γ|s}', 'Base {γ|b}', 'Shaft {γ|s}'].map((x, i) => h('th', { class: i % 2 ? num : edge }, T(x))))),
       h('tbody', {}, PL.CASES.map(c => h('tr', {}, h('td', {}, c.name), h('td', {}, numIn(P.targets, c.key, 'Target UR ' + c.name)),
-        rows[c.key].map((k, i) => h('td', { class: 'num' }, !k ? h('span', { class: 'muted', title: 'Does not apply' }, '\u2013') : numIn(f, k, names[i] + ' ' + c.name))))))));
+        cell(f, rows[c.key][0], 'Model factor ' + c.name, num), cell(f, rows[c.key][1], 'Bored piles, base resistance factor ' + c.name, edge), cell(f, rows[c.key][2], 'Bored piles, shaft resistance factor ' + c.name, num),
+        cell(d, rows[c.key][1], 'Driven piles, base resistance factor ' + c.name, edge), c.key === 'shaft' ? h('td', { class: num, title: 'One value for all pile types' }, live(() => h('span', { class: 'muted' }, f.fsShaft))) : cell(d, rows[c.key][2], 'Driven piles, shaft resistance factor ' + c.name, num))))));
   }
-  // Partial factors to look up while typing the factors. Reference only: nothing here is read by the calculation.
+  // Partial factors to look up. Nothing here is read by the calculation; the SLS choice has its own copy in engine.js.
   // Values run A1 M1 R1 | A2 M1 M2 R4 (without explicit SLS verification) | A2 M1 M2 R4 (with it).
   const PARTIAL = [
     ['Action', [['Permanent', 'Unfav.', '1.35,,,1.00,,,,1.00,,,'], ['', 'Fav.', '1.00,,,1.00,,,,1.00,,,'], ['Variable', 'Unfav.', '1.50,,,1.30,,,,1.30,,,']]],
@@ -73,7 +85,7 @@
   function partialFactors() {
     const edge = i => i === 0 || i === 3 || i === 7 ? ' edge' : '', label = () => (partialOpen ? 'Hide' : 'Show') + ' partial factor table';
     const body = h('div', { id: 'partial-factors', hidden: !partialOpen }, h('h3', {}, 'Summary of partial factors (NA to SS EN 1997-1:2010)'),
-      h('p', { class: 'muted msg' }, 'For reference only. Type the values you need in the table above: R1 for DA1-1, R4 for DA1-2.'),
+      h('p', { class: 'muted msg' }, 'For reference only. R1 goes with DA1-1 and R4 with DA1-2. The choice above fills in the R4 values for base, shaft and shaft in tension; you can type over them.'),
       h('div', { class: 'scroll' }, h('table', { class: 'partial' }, h('thead', {},
         h('tr', {}, h('th', { colspan: 3, rowspan: 3 }), h('th', { colspan: 3, rowspan: 2, class: 'edge' }, 'Combination 1'), h('th', { colspan: 8, class: 'edge' }, 'Combination 2')),
         h('tr', {}, h('th', { colspan: 4, class: 'edge' }, 'Without explicit verification of SLS'), h('th', { colspan: 4, class: 'edge' }, 'With explicit verification of SLS')),
@@ -115,7 +127,7 @@
       h('div', { class: 'board' },
         h('section', { class: 'panel full' }, h('h2', {}, 'Project'),
           h('div', { class: 'job-info' }, [['site', 'Site'], ['job', 'Job no.'], ['designer', 'Designer'], ['notes', 'Notes']].map(([k, l]) => h('label', {}, l, textIn(P.info, k, l))))),
-        h('section', { class: 'panel factors-card' }, h('h2', {}, 'Target UR and factors'), factorTable(), partialFactors()),
+        h('section', { class: 'panel factors-card' }, h('h2', {}, 'Target UR and factors'), live(drivenNote), steady(slsField), factorTable(), partialFactors()),
         h('section', { class: 'panel' }, h('h2', {}, 'Length search'),
           field('Length step (m)', numIn(P.search, 'step', 'Length step')), field('Minimum length (m)', numIn(P.search, 'min', 'Minimum length')),
           field('Limit on total length (m, optional)', numIn(P.search, 'maxTotal', 'Limit on total length')),
@@ -362,8 +374,8 @@
       h('div', { class: 'case' }, checkSummary(c), h('div', {},
       h('div', { class: 'tiles' }, tile('Length', fix(r.L, c.check ? 2 : 1) + ' m'), tile('COL', m2(c.col) + ' mSHD'), tile('Toe', m2(r.toe) + ' mSHD, ' + r.toeLayer.grade), c.check && tile('Shortest that works', c.required === null ? 'None found' : fix(c.required, 1) + ' m'), tile('Diameter', fix(p.diameter * 1000, 0) + ' mm'), p.fel !== null && tile('FEL', m2(p.fel) + ' mSHD'), p.shaftFactor !== 1 && tile('Shaft factor', p.shaftFactor), P.showStress && p.stress !== null && tile('Pile stress', p.stress + ' MPa')),
       h('div', { class: 'cols' },
-        h('div', {}, h('h3', {}, 'Demand cases'), h('div', { class: 'scroll' }, h('table', {}, th(['Case', 'MF', 'Demand (kN)', 'Resistance (kN)', 'UR', 'Target', '']),
-          h('tbody', {}, PL.CASES.filter(k => r.util[k.key] !== undefined).map(k => h('tr', {}, h('td', {}, k.name), h('td', { class: 'num' }, { c1: P.factors.mfC1, c2: P.factors.mfC2, t1: P.factors.mfT1, t2: P.factors.mfT2 }[k.key] || '-'), h('td', { class: 'num' }, kN(p[k.demand])), h('td', { class: 'num' }, kN(r.R[k.key])), h('td', { class: 'num' }, URtext(r.util[k.key])), h('td', { class: 'num' }, P.targets[k.key]), h('td', { class: 'num' }, ok(r.share[k.key] <= 1 + 1e-6)))))))),
+        h('div', {}, h('h3', {}, 'Demand cases'), h('div', { class: 'scroll' }, h('table', {}, th(['Case', 'MF', '{γ|b}', '{γ|s}', 'Demand (kN)', 'Resistance (kN)', 'UR', 'Target', '']),
+          h('tbody', {}, PL.CASES.filter(k => r.util[k.key] !== undefined).map(k => h('tr', {}, h('td', {}, k.name), h('td', { class: 'num' }, { c1: P.factors.mfC1, c2: P.factors.mfC2, t1: P.factors.mfT1, t2: P.factors.mfT2 }[k.key] || '-'), ...((g, s) => [{ c1: g.gb1, c2: g.gb2 }[k.key], { c1: g.gs1, c2: g.gs2, shaft: s, t1: g.gt1, t2: g.gt2 }[k.key]])(PL.factorsFor(P, p.type), P.factors.fsShaft).map(v => h('td', { class: 'num' }, v || '-')), h('td', { class: 'num' }, kN(p[k.demand])), h('td', { class: 'num' }, kN(r.R[k.key])), h('td', { class: 'num' }, URtext(r.util[k.key])), h('td', { class: 'num' }, P.targets[k.key]), h('td', { class: 'num' }, ok(r.share[k.key] <= 1 + 1e-6)))))))),
         h('div', {}, h('h3', {}, 'Components'), h('table', {}, h('tbody', {},
           [['Shaft, Qs', kN(r.Qs) + ' kN'], ['Base, Qb', kN(r.Qb) + ' kN (qb ' + kN(r.qb) + ' kPa' + (r.baseLimit ? ' from ' + r.baseLimit.from : '') + ')'], ['NSF (mobilised, unfactored)', kN(r.NSF) + ' kN'], ['Perimeter / base area', fix(p.perimeter, 3) + ' m / ' + fix(p.area, 3) + ' m2'], ...socketRows(r), ['Rock socket check', s.required === null ? s.status : socketNeed(s) + ': ' + s.status], c.previous && ['One step shorter (' + fix(c.previous.L, 1) + ' m)', 'fails: ' + c.previous.governing], c.other && [(c.check ? 'Shortest that works by ' : 'Length by ') + c.other.method + ' NSF stress method', c.other.L === null ? 'no solution' : fix(c.other.L, 1) + ' m']].filter(Boolean).map(x => h('tr', {}, h('td', {}, T(x[0])), h('td', { class: 'num' }, T(x[1])))))))),
       h('div', { class: c.trials.length > 0 ? 'pair' : '' }, c.trials.length > 0 && h('div', {}, h('h3', {}, 'Reached UR / target UR against pile length'), chart(c)),
@@ -428,10 +440,12 @@
     return hit.length ? 'Water depth lower than the highest recorded level: ' + hit.join('; ') + '.' : null;
   }
   function basis(piles) {
-    const f = P.factors, t = P.targets, s = P.search;
+    const f = P.factors, t = P.targets, s = P.search, dp = PL.usesDriven(P), sls = PL.slsChoice(P);
+    const resist = g => 'DA1-1 base ' + g.gb1 + ', shaft ' + g.gs1 + ', tension ' + g.gt1 + '; DA1-2 base ' + g.gb2 + ', shaft ' + g.gs2 + ', tension ' + g.gt2;
     return ['Design parameter set: ' + P.activeSet + '.', nsfText(),
       'Model factors: compression DA1-1 ' + f.mfC1 + ', DA1-2 ' + f.mfC2 + '; tension DA1-1 ' + f.mfT1 + ', DA1-2 ' + f.mfT2 + '.',
-      'Resistance factors: DA1-1 base ' + f.gb1 + ', shaft ' + f.gs1 + ', tension ' + f.gt1 + '; DA1-2 base ' + f.gb2 + ', shaft ' + f.gs2 + ', tension ' + f.gt2 + '; shaft-only ' + f.fsShaft + '.',
+      (dp ? 'Resistance factors, piles other than driven: ' : 'Resistance factors: ') + resist(f) + '; shaft-only ' + f.fsShaft + (dp ? ' for all piles.' : '.'), dp && 'Resistance factors, driven piles (DP): ' + resist(P.driven) + '.',
+      sls && 'DA1-2 resistance factors are those ' + sls + ' explicit verification of SLS (NA to SS EN 1997-1:2010).',
       'Target UR: ' + PL.CASES.map(c => c.name + ' ' + t[c.key]).join('; ') + '.',
       'Search: ' + s.step + ' m steps to ' + (s.extra || 0) + ' m below borehole termination' + (PL.isBlank(s.maxTotal) ? '' : ', total length limited to ' + s.maxTotal + ' m') + '.', P.checks.socketOn && 'Rock base value: the toe must be at least ' + P.checks.socketMult + ' x diameter into a rock grade to use its base value; until then the lower value above applies.', waterNote(), capNote(), lossNote(), ...sandwichNotes(), classNote(piles), SCOPE].filter(Boolean);
   }
@@ -470,11 +484,12 @@
     if (o && o.kind === 'design-parameter-set') throw new Error('this is a design parameter set. Load it on the Project screen, under Design parameter sets.');
     if (!o || o.app !== 'PileLength' || !Array.isArray(o.boreholes) || !Array.isArray(o.piles) || !Array.isArray(o.rules) || !Array.isArray(o.classes)) throw new Error('This is not a pile length project file.');
     const d = PL.newProject(), out = Object.assign({}, d, o);
-    ['info', 'factors', 'targets', 'search', 'checks', 'nsf', 'cap'].forEach(k => { out[k] = Object.assign({}, d[k], o[k]); });
+    ['info', 'factors', 'driven', 'targets', 'search', 'checks', 'nsf', 'cap'].forEach(k => { out[k] = Object.assign({}, d[k], o[k]); });
     out.boreholes = o.boreholes.map(b => Object.assign(PL.newBorehole(), b, { layers: (b.layers || []).map(l => Object.assign(PL.newLayer(), l)) }));
     PL.upgradeNsf(o.nsf, out);
     out.piles = o.piles.map(p => Object.assign(PL.newPile(), p));
     out.cases = (Array.isArray(o.cases) ? o.cases : []).map(c => Object.assign(PL.newCase(), c));
+    PL.upgradeDriven(o.driven, out);
     return out;
   }
   function pickFile(accept, fn) { const i = h('input', { type: 'file', accept, style: 'display:none', onchange: async () => { const f = i.files[0]; i.remove(); if (!f) return; try { await fn(f); } catch (e) { toast('Could not open ' + f.name + ': ' + e.message); } } }); document.body.append(i); i.click(); }

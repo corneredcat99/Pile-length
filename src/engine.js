@@ -52,6 +52,11 @@
   // These four are the only defaults, as decided by the designer on 2026-12-25. Any other soil with NSF must be added with its own value.
   const NSF_BETA = [['Fill', 0.35], ['F1', 0.35], ['F2', 0.25], ['M', 0.22]];
   const nsfSoils = () => NSF_BETA.map(([grades, beta]) => ({ grades, beta, cu: '' }));
+  // Resistance factors for DA1-2 (R4), NA to SS EN 1997-1:2010, with and without explicit verification of SLS.
+  const SLS_FACTORS = {
+    bored: { with: { gb2: 1.7, gs2: 1.4, gt2: 1.7 }, without: { gb2: 2, gs2: 1.6, gt2: 2 } },
+    driven: { with: { gb2: 1.5, gs2: 1.3, gt2: 1.7 }, without: { gb2: 1.7, gs2: 1.5, gt2: 2 } }
+  };
   function newProject() {
     return {
       app: 'PileLength', version: 1,
@@ -67,6 +72,7 @@
         gb1: 1, gs1: 1, gt1: 1, gb2: 1.7, gs2: 1.4, gt2: 1.7,
         fsShaft: 1.3, nsfMob: 0.67, nsf1: 1.35, nsf2: 1.25
       },
+      driven: Object.assign({ gb1: 1, gs1: 1, gt1: 1 }, SLS_FACTORS.driven.with),   // DP piles; factors above serve every other type
       targets: { c1: 0.9, c2: 0.9, shaft: 0.95, t1: 0.95, t2: 0.95 },
       search: { step: 0.2, min: 0.2, extra: 40, significant: 1.5, maxTotal: '' },
       checks: { socketOn: true, socketMult: 1, rockGrade: 'All competent', minRock: 0, founding: 'Any' },
@@ -92,6 +98,26 @@
 
   // A pile to be checked at a given length (Pile Check). Blank loads come from the stress class in the ID.
   const newCase = () => ({ ref: '', bh: '', id: '', length: '', toe: '', wl: '', c1: '', c2: '', t1: '', t2: '', col: '', fel: '', shaftFactor: '' });
+
+  // ---------- resistance factors by pile type ----------
+  const RESIST = ['gb1', 'gs1', 'gt1', 'gb2', 'gs2', 'gt2'];
+  const factorsFor = (project, type) => type === 'DP' ? project.driven : project.factors;
+  const agrees = (a, b) => Object.keys(b).every(k => num(a[k]) === num(b[k]));
+  const drivenAsBored = p => RESIST.every(k => num(p.driven[k]) === num(p.factors[k]));
+  const usesDriven = p => p.piles.some(x => x.use && /^\s*DP/i.test(x.id)) || p.cases.some(c => /^\s*DP/i.test(c.id));
+  // The SLS choice is read back from the values, so typing over one shows as the designer's own.
+  const slsChoice = p => ['with', 'without'].find(k => agrees(p.factors, SLS_FACTORS.bored[k]) && agrees(p.driven, SLS_FACTORS.driven[k])) || '';
+  function setSls(p, k) { Object.assign(p.factors, SLS_FACTORS.bored[k]); Object.assign(p.driven, SLS_FACTORS.driven[k]); }
+  function useDrivenFactors(p) {
+    const k = ['with', 'without'].find(x => agrees(p.factors, SLS_FACTORS.bored[x])) || 'with';
+    p.driven = Object.assign({ gb1: 1, gs1: 1, gt1: 1 }, SLS_FACTORS.driven[k]);
+  }
+  // Projects saved before driven piles had their own factors: lengths of DP piles must not change on opening.
+  function upgradeDriven(saved, p) {
+    if (saved) return;
+    useDrivenFactors(p);
+    if (p.piles.some(x => /^\s*DP/i.test(x.id)) || usesDriven(p)) RESIST.forEach(k => { p.driven[k] = p.factors[k]; });
+  }
 
   // ---------- pile ID: <type><mm>[class][T][G<n>][-S] ----------
   const PILE_TYPES = { BP: 'bored pile', DP: 'driven pile', MP: 'micropile', TP: 'temporary pile', SBP: 'secant bored pile wall', CBP: 'contiguous bored pile wall' };
@@ -131,8 +157,9 @@
     else out.fel = null;
     out.shaftFactor = isBlank(pile.shaftFactor) ? 1 : need(pile.shaftFactor, 'Shaft factor', 0);
     if (out.shaftFactor > 1) fail('Shaft factor cannot exceed 1.');
-    // The type does not change the calculation, so the designer is told what was applied.
-    if (d.type !== 'BP') out.warnings.push(d.type + ' (' + d.typeName + ') uses the same design parameters, model factors' + (pile.mode === 'loads' ? '' : ', stress class') + ' and resistance factors as a bored pile. Confirm they suit it.' + (/wall$/.test(d.typeName) ? ' It is calculated as a single pile with friction on its full perimeter, using the load per pile.' : ''));
+    // Only the resistance factors of driven piles depend on the type, so the designer is told what was applied.
+    const ownFactors = d.type === 'DP' && !drivenAsBored(project);
+    if (d.type !== 'BP') out.warnings.push(d.type + ' (' + d.typeName + ') uses the same design parameters' + (ownFactors ? (pile.mode === 'loads' ? ' and model factors' : ', model factors and stress class') + ' as a bored pile. Confirm they suit it. Its resistance factors are the driven pile values.' : ', model factors' + (pile.mode === 'loads' ? '' : ', stress class') + ' and resistance factors as a bored pile. Confirm they suit it.') + (/wall$/.test(d.typeName) ? ' It is calculated as a single pile with friction on its full perimeter, using the load per pile.' : ''));
     if (d.group && out.shaftFactor === 1) out.warnings.push('ID has group flag ' + d.group + ' but the shaft factor is 1.0.');
     out.col = isBlank(pile.col) ? null : need(pile.col, 'COL RL');
     return out;
@@ -512,7 +539,7 @@
       rows: rows.map(r => put(r, names.map(n => { if (!Array.isArray(r[at])) return ''; const x = r[at].find(y => y.name === n); return (x ? x.length : 0).toFixed(2); }))) };
   }
   function evaluate(project, prof, pile, L, wantRows) {
-    const f = project.factors, k = project.checks, toe = prof.col - L, ly = prof.layers;
+    const f = project.factors, g = factorsFor(project, pile.type), k = project.checks, toe = prof.col - L, ly = prof.layers;
     const fel = pile.fel === null ? Infinity : pile.fel;
     let qs = 0, nsf = 0, rock = 0, ti = -1;
     const into = {};
@@ -539,10 +566,10 @@
     if (baseLimit) for (let i = ti - 1; i >= 0 && same(ly[i].grade, t.grade) && ly[i].qb >= t.qb - TOL; i--) baseLimit.into = ly[i].top - toe;
     const Qs = qs * pile.perimeter * pile.shaftFactor, NSF = nsf * pile.perimeter * f.nsfMob, Qb = qb * pile.area;
     const R = {
-      c1: Qb / f.gb1 / f.mfC1 + Qs / f.gs1 / f.mfC1 - f.nsf1 * NSF,
-      c2: Qb / f.gb2 / f.mfC2 + Qs / f.gs2 / f.mfC2 - f.nsf2 * NSF,
+      c1: Qb / g.gb1 / f.mfC1 + Qs / g.gs1 / f.mfC1 - f.nsf1 * NSF,
+      c2: Qb / g.gb2 / f.mfC2 + Qs / g.gs2 / f.mfC2 - f.nsf2 * NSF,
       shaft: Qs / f.fsShaft - NSF,
-      t1: Qs / f.gt1 / f.mfT1, t2: Qs / f.gt2 / f.mfT2
+      t1: Qs / g.gt1 / f.mfT1, t2: Qs / g.gt2 / f.mfT2
     };
     const util = {}, share = {};
     let worst = 0, governing = CASES[0].name;
@@ -580,6 +607,7 @@
     const bad = ruleProblems(project), f = project.factors, t = project.targets, s = project.search, k = project.checks;
     const labels = { mfC1: 'MF compression DA1-1', mfC2: 'MF compression DA1-2', mfT1: 'MF tension DA1-1', mfT2: 'MF tension DA1-2', gb1: 'DA1-1 base factor', gs1: 'DA1-1 shaft factor', gt1: 'DA1-1 tension shaft factor', gb2: 'DA1-2 base factor', gs2: 'DA1-2 shaft factor', gt2: 'DA1-2 tension shaft factor', fsShaft: 'Shaft-only factor' };
     Object.keys(labels).forEach(x => { if (!(num(f[x]) > 0)) bad.push(labels[x] + ' must be greater than zero.'); });
+    RESIST.forEach(x => { if (!(num(project.driven[x]) > 0)) bad.push('Driven piles: ' + labels[x] + ' must be greater than zero.'); });
     [['nsfMob', 'NSF mobilisation'], ['nsf1', 'NSF load factor DA1-1'], ['nsf2', 'NSF load factor DA1-2']].forEach(([x, l]) => { if (!(num(f[x]) >= 0)) bad.push(l + ' must be 0 or more.'); });
     CASES.forEach(c => { const v = num(t[c.key]); if (!(v > 0 && v <= 1)) bad.push('Target UR for ' + c.name + ' must be above 0 and no more than 1.'); });
     if (project.cap && project.cap.on && !(num(project.cap.n) >= 0)) bad.push('Enter the N used for S(VI) above its N limit.');
@@ -606,7 +634,7 @@
   function numeric(project) {
     const p = Object.assign({}, project);
     const conv = o => { const q = {}; Object.keys(o).forEach(k => { const v = num(o[k]); q[k] = Number.isNaN(v) ? o[k] : v; }); return q; };
-    p.factors = conv(project.factors); p.targets = conv(project.targets); p.search = conv(project.search); p.checks = conv(project.checks);
+    p.factors = conv(project.factors); p.driven = conv(project.driven); p.targets = conv(project.targets); p.search = conv(project.search); p.checks = conv(project.checks);
     return p;
   }
 
@@ -744,5 +772,5 @@
     }));
   }
 
-  root.PL = { TOL, CASES, CORE_LOSS, num, isBlank, floor50, newProject, newBorehole, newLayer, newPile, newCase, PILE_TYPES, ID_FORM, parseId, parseN, resolvePile, gradesOf, activeRules, matchRule, ruleProblems, designSetFile, readDesignSets, compareSet, applyDesignSets, setNames, deleteSet, nsfMissing, addNsfSoils, useReferenceBeta, upgradeNsf, waterReadings, highestWater, waterBelowHighest, settingsProblems, boreholeProblems, boreholeWarnings, lastSignificant, sandwiches, extension, stressAt, runCase, runAll, readCase, runCheck, casesFromDesign, socketColumns };
+  root.PL = { TOL, CASES, CORE_LOSS, num, isBlank, floor50, newProject, newBorehole, newLayer, newPile, newCase, PILE_TYPES, ID_FORM, factorsFor, drivenAsBored, usesDriven, slsChoice, setSls, useDrivenFactors, upgradeDriven, parseId, parseN, resolvePile, gradesOf, activeRules, matchRule, ruleProblems, designSetFile, readDesignSets, compareSet, applyDesignSets, setNames, deleteSet, nsfMissing, addNsfSoils, useReferenceBeta, upgradeNsf, waterReadings, highestWater, waterBelowHighest, settingsProblems, boreholeProblems, boreholeWarnings, lastSignificant, sandwiches, extension, stressAt, runCase, runAll, readCase, runCheck, casesFromDesign, socketColumns };
 })(typeof window !== 'undefined' ? window : globalThis);

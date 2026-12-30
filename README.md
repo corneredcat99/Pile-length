@@ -5,7 +5,7 @@ Open the app: https://corneredcat99.github.io/Pile-length/
 To use it offline, download `dist/PileLength.html` and open it in Edge or Chrome. The app sends nothing out.
 
 ## Use
-1. **Project:** check the design parameter set, model factors, target UR and stress classes. *Show partial factor table* opens the NA to SS EN 1997-1:2010 factors to look up while typing; it is reference only.
+1. **Project:** check the design parameter set, model factors, target UR and stress classes. *Show partial factor table* opens the NA to SS EN 1997-1:2010 factors to look up; it is reference only.
 2. **Boreholes:** read them from log PDFs (below), type them, paste from Excel, or use *Import workbook* (BP Design Rev31 layout; macros are never run).
 3. **Pile types:** enter IDs, COL, FEL and tension loads.
 4. **Results:** select a cell to see the checks behind it, then export CSV or print.
@@ -46,7 +46,12 @@ Use **Save** to keep a project file. The browser also keeps a backup of the last
 | SBP | Secant bored pile wall |
 | CBP | Contiguous bored pile wall |
 
-The type names the pile; it does not change the calculation. Every type uses the active design parameter set and the project's factors and stress classes, and types other than BP carry a remark asking you to confirm that these suit the pile. SBP and CBP are calculated as a single pile with friction on its full perimeter, using the load per pile.
+Driven piles (DP) have their own resistance factors on the Project page. Every type uses the same design parameter set, model factors, shaft-only factor and stress classes, and all types other than DP share the bored pile resistance factors. Types other than BP carry a remark asking you to confirm that these suit the pile. SBP and CBP are calculated as a single pile with friction on its full perimeter, using the load per pile.
+
+## Resistance factors
+On the Project page, **DA1-2 resistance factors** fills in the NA to SS EN 1997-1:2010 values for bored and driven piles, with or without explicit verification of SLS. Any value can be typed over; the choice then reads *Own values*. The factors used are listed in reports.
+
+A project saved before driven piles had their own factors keeps its DP piles on the bored pile factors, so its lengths do not change. The Project page then offers **Use driven pile factors**.
 
 ## Design parameter sets
 **Project > Design parameter sets** holds fs, qb and rock settings by grade. **Save this set** writes the active set to its own file (`.params.json`). **Load a set** brings it into another project: it lists what will be added, changed or removed, and waits for your OK. A set with the same name is replaced; other sets, boreholes and piles stay. Loading also accepts a whole project file and takes only its sets. **Delete** beside a set's name removes it from this project after you confirm. If it was the active set, the first remaining set becomes active and lengths change with it. The last set cannot be deleted, and saved `.params.json` files are not affected.
