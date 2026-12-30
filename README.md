@@ -10,6 +10,7 @@ To use it offline, download `dist/PileLength.html` and open it in Edge or Chrome
 3. **Pile types:** enter IDs, COL, FEL and tension loads.
 4. **Results:** select a cell to see the checks behind it, then export CSV or print.
 5. **Length check:** check many piles of a given length and load against the same ground (below).
+6. **Pile groups:** check each group for block failure (below).
 
 Use **Save** to keep a project file. The browser also keeps a backup of the last project on that PC, but do not rely on it.
 
@@ -104,6 +105,19 @@ Checks given pile lengths and loads. It uses the project's boreholes, sandwiched
 - **Add designed piles** lists every borehole and pile type in use at its designed length, as a starting point.
 - It uses the same calculation as Results, so it checks loads and lengths, not the method.
 
+## Pile groups
+Checks each group two ways, as SS EN 1997-1 cl. 7.6.2.1 asks: the piles acting individually, and the piles with the soil between them acting as one block. The lower resistance is used.
+
+- Quickest: make the group from piles selected on **BH Plan**. If a pile is later moved, removed or given another ID there, the group says so and **Update from plan** corrects it. A pile can be in one such group only. **Copy group** makes a separate trial that is not linked to the plan.
+- Or, for each group, choose the borehole and list the piles with their IDs and positions in metres. Paste them from Excel, or use **Fill in a regular grid**. Easting and northing can be used directly.
+- Blank lengths are the designed lengths at that borehole. Blank loads are those of the piles added together; a column load can be entered instead.
+- **Block size:** the smallest rectangle B x L around the outer pile faces, at any angle. Where the piles do not fill its corners, such as a triangular group, a tight outline around them is used. B and L can also be typed. A pile more than 10 diameters from the rest is refused as a likely wrong position.
+- **Block resistance:** Qs = 2 D (B + L) x fs of each layer, Qb = B x L x qb at toe level. Values come from the design parameter set, with the same model factors, resistance factors, target UR and rock base rule as the piles. D runs from the lowest COL to the highest toe.
+- **NSF:** acts on the block sides only, with the same unit values and mobilisation factor as the piles.
+- A pile's shaft factor reduces that pile only, not the block. FEL applies to both.
+- The group passes only if the block, the piles together and every single pile pass. The shaft-only check is made for single piles, not for the block.
+- Not checked: weaker soil below the toe, group settlement, and tension on the group.
+
 ## Core loss
 A "core loss" or "no recovery" note on a log becomes its own interval, with no grade or N. The borehole cannot be confirmed until you choose how to treat it:
 - **No friction or bearing**: the interval stays as `CORE LOSS` and adds nothing.
@@ -113,6 +127,11 @@ The base of the interval is worked out from the base and thickness printed for t
 
 ## BH Plan
 - Tick the boreholes to show, or use **Show all**. The same list is in the **Log reader**, where **Visualize** draws the ticked boreholes here. A hidden borehole is left out of the plan and the section only; the design still uses it, and it returns to its place in the section when shown again. The choice is saved with the project.
+- **Piles on the plan:** paste pile numbers, eastings and northings from Excel into the pile list beside the plan. With a heading row the columns can be in any order. A pile ID or a diameter in mm is optional and draws the pile at its true size; otherwise it is a dot.
+  - Piles are drawn in orange with their names. Names that would overlap are left out until you zoom in; pointing at a pile shows its name and position.
+  - The app reports missing coordinates, repeated names, overlapping piles, and piles far from the boreholes. Swapped columns and coordinates in millimetres are recognised and can be corrected with one button.
+  - **Make a pile group:** click piles to select them, or turn on **Box select** (or hold Shift) and drag. Then choose **Make group**, or add them to an existing group. The nearest borehole is suggested; another can be chosen. Groups are outlined in green on the plan.
+  - The list is saved with the project. It does not change any result until its piles are made into a group.
 - Select boreholes on the plan in the order they should appear in the section.
 - The section shows each log at its reduced level, with water level and a small graph of the SPT N used for each layer (0 to 100). A triangle marks N of 100 or more, part penetration, or R. The dark column on the left is the pile from COL to toe for the chosen pile type; a dashed outline is in assumed ground below the log.
 - On the plan, scroll the mouse wheel to zoom and drag to move. **Zoom to fit** shows all boreholes again. **Save plan** saves the view on screen.
@@ -122,12 +141,12 @@ The base of the interval is worked out from the base and thickness printed for t
 
 ## Limits
 - Structural capacity is not checked.
-- Group effect is only the shaft factor the engineer enters.
+- Group effect on shaft friction is only the shaft factor the engineer enters. Block failure is checked on the Pile groups page.
 - Lengths marked "Assumed ground" go below borehole termination.
 - With stress values hidden, the project file still contains them. Share the report instead.
 
 ## Planned
-Version 2: group effect from the piling plan, and block checks.
+Shaft friction reduced for group effect, from the pile positions on the Pile groups page.
 
 ## Development
 - Edit files in `src`, then run `build.ps1`. It writes `dist/PileLength.html` and the same file as `index.html` for the web link.

@@ -511,20 +511,23 @@
     PL.upgradeNsf(o.nsf, out);
     out.piles = o.piles.map(p => Object.assign(PL.newPile(), p));
     out.cases = (Array.isArray(o.cases) ? o.cases : []).map(c => Object.assign(PL.newCase(), c));
+    out.groups = (Array.isArray(o.groups) ? o.groups : []).map(g => Object.assign(PL.newGroup(), g, { piles: (Array.isArray(g.piles) ? g.piles : []).map(q => Object.assign(PL.newGroupPile(), q)) }));
+    const pp = o.pilePlan && typeof o.pilePlan === 'object' ? o.pilePlan : {};
+    out.pilePlan = { show: pp.show !== false, names: pp.names !== false, piles: (Array.isArray(pp.piles) ? pp.piles : []).map(q => Object.assign(PL.newPlanPile(), q)) };
     PL.upgradeDriven(o.driven, out);
     return out;
   }
   function pickFile(accept, fn) { const i = h('input', { type: 'file', accept, style: 'display:none', onchange: async () => { const f = i.files[0]; i.remove(); if (!f) return; try { await fn(f); } catch (e) { toast('Could not open ' + f.name + ': ' + e.message); } } }); document.body.append(i); i.click(); }
-  const hasWork = () => P.boreholes.length || P.piles.length || P.cases.length;
+  const hasWork = () => P.boreholes.length || P.piles.length || P.cases.length || P.groups.length || P.pilePlan.piles.some(q => ['ref', 'e', 'n', 'id'].some(k => !PL.isBlank(q[k])));
   const replaceOk = async (title, ok) => !hasWork() || PLAsk.ask({ title, text: 'The project now on screen is replaced. Cancel and use Save first if you need to keep it.', ok, danger: true });
-  const load = (p, n) => { P = p; bhAt = 0; picked = null; notices = n || []; PLCheck.reset(); save(); };
+  const load = (p, n) => { P = p; bhAt = 0; picked = null; notices = n || []; PLCheck.reset(); PLGroup.reset(); save(); };
 
   const logScreen = () => PLLogs.screen({ h, draw: () => { if (tab === 'logs') draw(); }, changed, toast, project: () => P, go: t => { tab = t; draw(); window.scrollTo(0, 0); } });
-  const planScreen = () => PLPlan.screen({ h, draw, changed, select, fix, strataColour, download, fileName, project: () => P });
-  const checkKit = { h, T, basisText, fix, box, textIn, numIn, changed, toast, download, fileName, basis, toCsv, detail, draw: () => draw(), watch: f => refreshers.push(f), project: () => P, go: t => { tab = t; draw(); window.scrollTo(0, 0); } };
+  const planScreen = () => PLPlan.screen({ h, draw, changed, select, textIn, numIn, check, toast, openGroup: i => { PLGroup.open(i); tab = 'groups'; draw(); window.scrollTo(0, 0); }, watch: f => refreshers.push(f), fix, strataColour, download, fileName, project: () => P });
+  const checkKit = { h, T, select, basisText, fix, box, textIn, numIn, changed, toast, download, fileName, basis, toCsv, detail, draw: () => draw(), watch: f => refreshers.push(f), project: () => P, go: t => { tab = t; draw(); window.scrollTo(0, 0); } };
   function draw() {
     const y = window.scrollY; refreshers = [];
-    const nav = [['project', 'Project'], ['logs', 'Log reader'], ['plan', 'BH Plan'], ['boreholes', 'Boreholes'], ['piles', 'Pile types'], ['results', 'Results'], ['check', 'Length check']];
+    const nav = [['project', 'Project'], ['logs', 'Log reader'], ['plan', 'BH Plan'], ['boreholes', 'Boreholes'], ['piles', 'Pile types'], ['results', 'Results'], ['check', 'Length check'], ['groups', 'Pile groups']];
     $('app').replaceChildren(
       h('header', { class: 'bar' }, h('h1', {}, 'Pile Length', h('small', {}, 'v' + PL.VERSION)), h('nav', {}, nav.map(([k, l]) => h('button', { 'aria-current': tab === k ? 'page' : null, onclick: () => { tab = k; draw(); window.scrollTo(0, 0); } }, l))),
         h('div', { class: 'actions' }, h('button', { onclick: async () => { if (await replaceOk('Start a new project?', 'Start new project')) { load(PL.newProject()); tab = 'project'; draw(); } } }, 'New'),
@@ -532,7 +535,7 @@
           h('button', { onclick: () => { download(fileName('.pile.json'), JSON.stringify(Object.assign({}, P, { appVersion: PL.VERSION }), null, 1), 'application/json'); toast('Project file saved to your downloads folder.'); } }, 'Save'),
           h('button', { onclick: async () => { if (await replaceOk('Import a workbook?', 'Choose a workbook')) pickFile('.xlsm,.xlsx', async f => { const r = await PLImport.importWorkbook(await f.arrayBuffer()); load(r.project, r.notes); tab = 'boreholes'; draw(); toast('Imported ' + r.project.boreholes.length + ' boreholes and ' + r.project.piles.length + ' pile types.'); }); } }, 'Import workbook'))),
       h('main', {}, notices.length ? h('div', { class: 'box info' }, h('strong', {}, 'Import notes'), h('ul', {}, notices.map(x => h('li', {}, T(x)))), h('button', { class: 'quiet', onclick: () => { notices = []; draw(); } }, 'Dismiss')) : '',
-        ...[{ project: projectScreen, logs: logScreen, boreholes: boreholeScreen, piles: pileScreen, results: resultsScreen, check: () => PLCheck.screen(checkKit), plan: planScreen }[tab]()].flat(9).filter(Boolean)));
+        ...[{ project: projectScreen, logs: logScreen, boreholes: boreholeScreen, piles: pileScreen, results: resultsScreen, check: () => PLCheck.screen(checkKit), groups: () => PLGroup.screen(checkKit), plan: planScreen }[tab]()].flat(9).filter(Boolean)));
     document.documentElement.style.setProperty('--bar', document.querySelector('header.bar').offsetHeight + 'px');
     window.scrollTo(0, y);
   }

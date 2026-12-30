@@ -52,7 +52,7 @@
   // These four are the only defaults, as decided by the designer on 2026-12-25. Any other soil with NSF must be added with its own value.
   const NSF_BETA = [['Fill', 0.35], ['F1', 0.35], ['F2', 0.25], ['M', 0.22]];
   const nsfSoils = () => NSF_BETA.map(([grades, beta]) => ({ grades, beta, cu: '' }));
-  const VERSION = '1.1';   // shown in the app, reports, CSV and saved projects
+  const VERSION = '2.0';   // shown in the app, reports, CSV and saved projects
   // Resistance factors for DA1-2 (R4), NA to SS EN 1997-1:2010, with and without explicit verification of SLS.
   const SLS_FACTORS = {
     bored: { with: { gb2: 1.7, gs2: 1.4, gt2: 1.7 }, without: { gb2: 2, gs2: 1.6, gt2: 2 } },
@@ -90,7 +90,9 @@
       showStress: true,
       boreholes: [],
       piles: [],
-      cases: []
+      cases: [],
+      groups: [],
+      pilePlan: { show: true, names: true, piles: [] }
     };
   }
   const newBorehole = id => ({ id: id || '', e: '', n: '', gl: '', agl: '', wt: '', wts: '', cut: '', start: 0, layers: [], sandwich: {}, ext: { override: false, grade: '', n: '' } });
@@ -99,6 +101,13 @@
 
   // A pile to be checked at a given length (Pile Check). Blank loads come from the stress class in the ID.
   const newCase = () => ({ ref: '', bh: '', id: '', length: '', toe: '', wl: '', c1: '', c2: '', t1: '', t2: '', col: '', fel: '', shaftFactor: '' });
+
+  // A pile group for the block check. Positions are in metres, on any grid; B and L replace the block found from them.
+  const newGroup = () => ({ name: '', bh: '', col: '', b: '', l: '', wl: '', c1: '', c2: '', piles: [] });
+  const newGroupPile = id => ({ ref: '', id: id || '', x: '', y: '', length: '' });
+
+  // A pile on the piling plan: its name and position, with a pile ID or diameter in mm if known.
+  const newPlanPile = () => ({ ref: '', e: '', n: '', id: '' });
 
   // ---------- resistance factors by pile type ----------
   const RESIST = ['gb1', 'gs1', 'gt1', 'gb2', 'gs2', 'gt2'];
@@ -729,13 +738,16 @@
   }
 
   // ---------- check of given lengths ----------
+  function findBorehole(project, id) {
+    const key = s => String(s).replace(/\s/g, '').toUpperCase();
+    let found = project.boreholes.filter(b => same(b.id, id)); if (!found.length) found = project.boreholes.filter(b => key(b.id) === key(id));
+    if (found.length !== 1) fail(found.length ? 'Borehole ' + id + ' is in the project more than once.' : 'Borehole ' + id + ' is not in the project.');
+    return found[0];
+  }
   // Ready for the calculation: the borehole, the pile with its loads, COL and the length to check.
   function readCase(project, c) {
-    const key = s => String(s).replace(/\s/g, '').toUpperCase();
     if (isBlank(c.bh)) fail('Enter the borehole.');
-    let found = project.boreholes.filter(b => same(b.id, c.bh)); if (!found.length) found = project.boreholes.filter(b => key(b.id) === key(c.bh));
-    if (found.length !== 1) fail(found.length ? 'Borehole ' + c.bh + ' is in the project more than once.' : 'Borehole ' + c.bh + ' is not in the project.');
-    const bh = found[0], has = k => !isBlank(c[k]), entered = has('wl') || has('c1') || has('c2');
+    const bh = findBorehole(project, c.bh), has = k => !isBlank(c[k]), entered = has('wl') || has('c1') || has('c2');
     // A plain number is a diameter in mm; its flags follow from the other entries.
     let id = String(isBlank(c.id) ? '' : c.id).trim(); const plain = /^\d+$/.test(id);
     if (plain) id = 'BP' + id + (num(c.t1) > 0 || num(c.t2) > 0 ? 'T' : '') + (has('fel') ? '-S' : '');
@@ -794,5 +806,115 @@
     }));
   }
 
-  root.PL = { VERSION, TOL, CASES, CORE_LOSS, num, isBlank, floor50, newProject, newBorehole, newLayer, newPile, newCase, PILE_TYPES, ID_FORM, factorsFor, drivenAsBored, usesDriven, slsChoice, setSls, useDrivenFactors, upgradeDriven, parseId, parseN, resolvePile, gradesOf, activeRules, matchRule, ruleProblems, designSetFile, readDesignSets, compareSet, applyDesignSets, setNames, deleteSet, nsfMissing, addNsfSoils, useReferenceBeta, upgradeNsf, waterReadings, highestWater, waterBelowHighest, settingsProblems, boreholeProblems, boreholeWarnings, lastSignificant, sandwiches, extension, groundAbove, stressAt, runCase, runAll, readCase, runCheck, casesFromDesign, socketColumns };
+  // ---------- pile groups: block failure (SS EN 1997-1 cl. 7.6.2.1) ----------
+  // Plan of the block around circles { x, y, d }: the smallest rectangle B x L around the outer faces, at any angle.
+  // Where the piles do not fill its corners, as in a triangular group, the outline drawn tightly around them is used.
+  function blockShape(list) {
+    const pts = [];
+    list.forEach(c => { for (let i = 0; i < 360; i++) { const a = i * Math.PI / 180; pts.push([c.x + c.d / 2 * Math.cos(a), c.y + c.d / 2 * Math.sin(a)]); } });
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const half = src => { const o = []; src.forEach(p => { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 1e-12) o.pop(); o.push(p); }); o.pop(); return o; };
+    const hull = half(pts).concat(half(pts.slice().reverse()));
+    let perimeter = 0, area = 0, best = null;
+    hull.forEach((p, i) => {
+      const q = hull[(i + 1) % hull.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]); perimeter += len; area += (p[0] * q[1] - q[0] * p[1]) / 2;
+      if (len < 1e-9) return;
+      const u = [(q[0] - p[0]) / len, (q[1] - p[1]) / len], v = [-u[1], u[0]], span = w => { const at = list.map(c => c.x * w[0] + c.y * w[1]); return [Math.min(...at.map((t, k) => t - list[k].d / 2)), Math.max(...at.map((t, k) => t + list[k].d / 2))]; };
+      const a = span(u), b = span(v), A = (a[1] - a[0]) * (b[1] - b[0]);
+      if (!best || A < best.A - 1e-9) best = { A, sides: [a[1] - a[0], b[1] - b[0]], corners: [[a[0], b[0]], [a[1], b[0]], [a[1], b[1]], [a[0], b[1]]].map(([s, t]) => [s * u[0] + t * v[0], s * u[1] + t * v[1]]) };
+    });
+    const B = Math.min(...best.sides), L = Math.max(...best.sides), r = Math.max(...list.map(c => c.d)) / 2;
+    const full = best.A - area <= (4 - Math.PI) * r * r * 1.001 + 1e-3;
+    return full ? { kind: 'rectangle', B, L, perimeter: 2 * (B + L), area: B * L, points: best.corners } : { kind: 'outline', B, L, perimeter, area, points: hull };
+  }
+  const groupRows = g => g.piles.filter(x => ['ref', 'id', 'x', 'y', 'length'].some(k => !isBlank(x[k])));
+  function runGroup(project, g) {
+    const res = { name: String(g.name || ''), bh: String(g.bh || ''), status: 'error', message: '', warnings: [], piles: [], shape: null, spacing: null };
+    const warn = t => { if (!res.warnings.includes(t)) res.warnings.push(t); };
+    try {
+      const rows = groupRows(g), manual = !isBlank(g.b) || !isBlank(g.l);
+      if (rows.length < 2) fail('Add at least two piles to this group.');
+      const input = id => project.piles.find(x => same(x.id, id)) || newPile(id);
+      rows.forEach((x, i) => { const name = isBlank(x.ref) ? String(i + 1) : String(x.ref); let d; try { d = parseId(x.id); } catch (e) { fail('Pile ' + name + ': ' + e.message); } res.piles.push({ name, id: x.id, d: d.diameter, type: d.type, x: num(x.x), y: num(x.y), row: x }); });
+      const placed = res.piles.every(q => Number.isFinite(q.x) && Number.isFinite(q.y));
+      if (placed) {
+        res.piles.forEach((a, i) => res.piles.slice(i + 1).forEach(b => {
+          const s = Math.hypot(a.x - b.x, a.y - b.y), d = (a.d + b.d) / 2;
+          if (s < d - 1e-4 && a.type !== 'SBP' && b.type !== 'SBP') fail('Piles ' + a.name + ' and ' + b.name + ' overlap: their centres are ' + s.toFixed(2) + ' m apart.');
+          if (!res.spacing || s / d < res.spacing.ratio) res.spacing = { s, ratio: s / d, a: a.name, b: b.name };
+        }));
+        res.shape = blockShape(res.piles);
+        // A gap this wide means a mistyped position or another grid, and the block around it would be far too strong.
+        const near = [res.piles[0]], rest = res.piles.slice(1);
+        while (rest.length && !manual) {
+          let best = null; rest.forEach(a => near.forEach(b => { const s = Math.hypot(a.x - b.x, a.y - b.y), d = (a.d + b.d) / 2; if (!best || s / d < best.ratio) best = { a, b, s, ratio: s / d }; }));
+          if (best.ratio > 10) { res.shape = null; fail('Piles ' + best.b.name + ' and ' + best.a.name + ' are ' + best.s.toFixed(2) + ' m apart, more than 10 diameters, with none between. Check the positions, in metres and all on one grid, or split the group.'); }
+          near.push(best.a); rest.splice(rest.indexOf(best.a), 1);
+        }
+      }
+      if (manual) {
+        const s = [positive(g.b, 'Block B'), positive(g.l, 'Block L')], B = Math.min(...s), L = Math.max(...s), old = res.shape;
+        if (old && B * L > old.B * old.L * 1.001) warn('The block entered, ' + B.toFixed(2) + ' x ' + L.toFixed(2) + ' m, is larger than the ' + old.B.toFixed(2) + ' x ' + old.L.toFixed(2) + ' m around the piles.');
+        res.shape = { kind: 'entered', B, L, perimeter: 2 * (B + L), area: B * L, points: null };
+      } else if (!placed) { const q = res.piles.find(z => !Number.isFinite(z.x) || !Number.isFinite(z.y)); fail('Pile ' + q.name + ': enter its position, or enter B and L of the block.'); }
+
+      const setBad = settingsProblems(project); if (setBad.length) fail(setBad[0]);
+      if (isBlank(g.bh)) fail('Choose the borehole.');
+      const p = numeric(project), bh = findBorehole(project, g.bh), method = p.nsf.method, bhBad = boreholeProblems(project, bh); res.bh = bh.id;
+      if (!bhBad.ok) { const k = Object.keys(bhBad.rows)[0]; fail(bh.id + ': ' + (bhBad.head[0] || 'layer ' + (Number(k) + 1) + ': ' + bhBad.rows[k][0])); }
+      const profs = new Map(), profile = col => { if (!profs.has(col)) profs.set(col, buildProfile(p, bh, col, method)); return profs.get(col); }, designed = new Map();
+      const design = (own, col) => { const k = String(own.id).toUpperCase() + '|' + col; if (!designed.has(k)) designed.set(k, runCase(project, bh, Object.assign({}, own, { col }))); return designed.get(k); };
+      // The piles acting individually, each at its own length
+      res.piles.forEach(q => {
+        try {
+          const own = input(q.id), pile = resolvePile(p, own), col = !isBlank(g.col) ? need(g.col, 'COL RL') : pile.col !== null ? pile.col : need(bh.cut, 'COL RL (none on the group, the pile type or the borehole)');
+          if (pile.fel !== null && pile.fel > col + TOL) fail('FEL is above COL.');
+          q.designed = isBlank(q.row.length);
+          if (q.designed) { const c = design(own, col); if (c.status !== 'ok') fail('no designed length at ' + bh.id + '. ' + c.message + ' Enter a length to check it.'); q.L = c.result.L; } else q.L = positive(q.row.length, 'Length');
+          const e = evaluate(p, profile(col), pile, q.L); if (!e) fail('the toe is below the ground profile.');
+          Object.assign(q, { pile, col, toe: e.toe, result: e, over: Object.keys(e.util).some(k => e.util[k] > 1 + TOL) || /^(Founding grade|Rock penetration|Rock socket)$/.test(e.governing), pass: e.pass });
+          pile.warnings.forEach(warn);
+          if (pile.t1 + pile.t2 > 0) warn('Tension on the group is not covered by the block check.');
+        } catch (e) { fail('Pile ' + q.name + ': ' + e.message); }
+      });
+      const all = f => res.piles.map(f), sum = f => all(f).reduce((a, b) => a + b, 0);
+      // Loads: those of the piles together, unless the column load is given
+      res.loads = { wl: sum(q => q.pile.wl), c1: sum(q => q.pile.c1), c2: sum(q => q.pile.c2) }; res.own = Object.assign({}, res.loads);
+      if (['wl', 'c1', 'c2'].some(k => !isBlank(g[k]))) {
+        const wl = positive(g.wl, 'Group working load');
+        if (isBlank(g.c1) !== isBlank(g.c2)) fail('Enter both DA1-1 and DA1-2 group loads, or leave both blank to use 1.4 and 1.12 x working load.');
+        res.entered = true; res.loads = isBlank(g.c1) ? { wl, c1: floor50(1.4 * wl), c2: floor50(1.12 * wl) } : { wl, c1: positive(g.c1, 'DA1-1 group load'), c2: positive(g.c2, 'DA1-2 group load') };
+        if (res.loads.c1 > res.own.c1 + TOL || res.loads.c2 > res.own.c2 + TOL) warn('The group load entered is more than the design loads of its piles together.');
+      }
+      // The block as one large pile, from the lowest COL to the highest toe. fs, qb, factors and NSF are those of the piles.
+      const col = Math.min(...all(q => q.col)), toe = Math.max(...all(q => q.toe)), D = r6(col - toe), fels = all(q => q.pile.fel).filter(v => v !== null), prof = profile(col);
+      if (!(D > 0)) fail('The highest toe is above the lowest COL.');
+      if (toe - Math.min(...all(q => q.toe)) > TOL) warn('Toe levels differ. The block is taken down to the highest toe, RL ' + toe.toFixed(2) + '.');
+      const first = res.piles.find(q => q.type !== 'DP'), block = evaluate(p, prof, { type: first ? first.type : 'DP', diameter: Math.max(...all(q => q.d)), area: res.shape.area, perimeter: res.shape.perimeter, shaftFactor: 1, fel: fels.length ? Math.min(...fels) : null, wl: res.loads.wl, c1: res.loads.c1, c2: res.loads.c2, t1: 0, t2: 0 }, D, true);
+      Object.assign(res, { col, toe, D, prof, result: block, cases: ['c1', 'c2'].map(key => {
+        const R = { block: block.R[key], piles: sum(q => q.result.R[key]) }, lower = R.block < R.piles ? 'block' : 'piles', load = res.loads[key], ur = { block: ratio(load, R.block), piles: ratio(load, R.piles) };
+        return { key, name: CASES.find(c => c.key === key).name, load, R, ur, lower, UR: ur[lower], target: p.targets[key], share: ur[lower] / p.targets[key] };
+      }) });
+      res.governs = res.cases[1].share > res.cases[0].share ? res.cases[1] : res.cases[0];
+      res.sum = { Qs: sum(q => q.result.Qs), Qb: sum(q => q.result.Qb), NSF: sum(q => q.result.NSF) };
+      res.over = res.piles.filter(q => q.over).length; res.high = res.piles.filter(q => !q.pass && !q.over).length;
+      const state = f => res.cases.every(c => f(c) <= c.target * (1 + TOL)) ? 'pass' : res.cases.every(c => f(c) <= 1 + TOL) ? 'target' : 'fail', rank = ['pass', 'target', 'fail'];
+      res.block = state(c => c.ur.block); res.together = state(c => c.ur.piles); res.single = res.over ? 'fail' : res.high ? 'target' : 'pass';
+      res.status = rank[Math.max(...[res.block, res.together, res.single].map(s => rank.indexOf(s)))];
+      if (prof.above) warn(aboveText(prof.above));
+      const beyond = Math.max(...all(q => q.result.beyond)); if (beyond > TOL) warn('Relies on assumed ground: the deepest toe is ' + beyond.toFixed(2) + ' m below borehole termination.');
+      remarks(res, bh, prof);
+    } catch (e) { res.status = 'error'; res.message = e.message; }
+    return res;
+  }
+  // Piles on a regular grid, centred on 0, 0 and numbered along each row.
+  function gridPiles(id, nx, ny, sx, sy) {
+    const n = (v, l) => { const x = num(v); if (!(x >= 1 && x <= 50 && Number.isInteger(x))) fail(l + ' must be a whole number from 1 to 50.'); return x; };
+    const a = n(nx, 'Piles along X'), b = n(ny, 'Piles along Y'), s = a > 1 ? positive(sx, 'Spacing along X') : 0, t = b > 1 ? positive(sy, 'Spacing along Y') : 0; parseId(id);
+    if (a * b < 2) fail('A group needs at least two piles.');
+    const out = []; for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) out.push(Object.assign(newGroupPile(id), { ref: 'P' + (out.length + 1), x: r6((i - (a - 1) / 2) * s), y: r6(((b - 1) / 2 - j) * t) }));
+    return out;
+  }
+
+  root.PL = { VERSION, newPlanPile, newGroup, newGroupPile, groupRows, blockShape, runGroup, gridPiles, TOL, CASES, CORE_LOSS, num, isBlank, floor50, newProject, newBorehole, newLayer, newPile, newCase, PILE_TYPES, ID_FORM, factorsFor, drivenAsBored, usesDriven, slsChoice, setSls, useDrivenFactors, upgradeDriven, parseId, parseN, resolvePile, gradesOf, activeRules, matchRule, ruleProblems, designSetFile, readDesignSets, compareSet, applyDesignSets, setNames, deleteSet, nsfMissing, addNsfSoils, useReferenceBeta, upgradeNsf, waterReadings, highestWater, waterBelowHighest, settingsProblems, boreholeProblems, boreholeWarnings, lastSignificant, sandwiches, extension, groundAbove, stressAt, runCase, runAll, readCase, runCheck, casesFromDesign, socketColumns };
 })(typeof window !== 'undefined' ? window : globalThis);

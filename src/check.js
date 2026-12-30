@@ -9,7 +9,7 @@
 
   // Results are kept until the case or anything in the project behind it changes.
   function results(P) {
-    const key = JSON.stringify(Object.assign({}, P, { cases: 0, piles: 0, info: 0, section: 0 })), next = new Map();
+    const key = JSON.stringify(Object.assign({}, P, { cases: 0, groups: 0, pilePlan: 0, piles: 0, info: 0, section: 0 })), next = new Map();
     if (key !== soil) { soil = key; seen = new Map(); }
     const out = P.cases.map(c => { if (empty(c)) return null; const k = JSON.stringify(c), r = seen.get(k) || PL.runCheck(P, c); next.set(k, r); return r; });
     seen = next; return out;

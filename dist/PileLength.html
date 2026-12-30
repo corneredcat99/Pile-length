@@ -107,7 +107,7 @@ th { font-weight: 500; font-size: 12px; border-bottom: 1px solid var(--ink); }
 @media (max-width: 1150px) { .review { grid-template-columns: minmax(0, 1fr); } .review > nav { max-height: 200px; } }
 .review table.edit { width: 100%; } .review table.edit td.msg { width: 50%; } .review table.edit select { min-width: 84px; } .review table.edit input:not([type=checkbox]) { min-width: 74px; }
 table.edit select { min-width: 78px; } .panel > .field:not(.wide) { max-width: 460px; }
-.planview { display: grid; grid-template-columns: minmax(420px, min(66%, (100vh - 270px) * 1.53)) minmax(220px, 1fr); gap: 16px; align-items: start; } .planview svg { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; cursor: grab; user-select: none; -webkit-user-select: none; } .pt { cursor: pointer; }
+.planview { display: grid; grid-template-columns: minmax(420px, min(66%, (100vh - 270px) * 1.53)) minmax(354px, 1fr); gap: 16px; align-items: start; } .planview svg { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 6px; cursor: grab; user-select: none; -webkit-user-select: none; } .pt { cursor: pointer; }
 .checks-table td.verdict { min-width: 118px; } .checks-table input::placeholder { color: #6b757d; font-style: italic; }
 dialog.ask { border: 1px solid var(--line); border-radius: 10px; padding: 20px 22px 18px; width: min(460px, calc(100vw - 32px)); max-height: calc(100vh - 48px); overflow-y: auto; background: var(--surface); color: var(--ink); box-shadow: 0 12px 40px #0003; } dialog.ask::backdrop { background: #14261cb0; }
 dialog.ask p, dialog.ask li { color: var(--ink-2); overflow-wrap: anywhere; } dialog.ask ul { margin: 0 0 8px; padding-left: 18px; } .ask-buttons { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; } .ask-buttons button { padding: 7px 14px; }
@@ -121,6 +121,21 @@ table.batch td { vertical-align: top; } table.batch td.msg { min-width: 220px; }
 .ticks { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, max-content)); gap: 4px 14px; } .ticks label { white-space: normal; } .ticks input, .showlist input { flex: none; }
 label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap; } label.inline select { width: auto; } .scroll > svg { display: block; margin: 0 auto; }
 @media (max-width: 900px) { .planview { grid-template-columns: minmax(0, 1fr); } }
+.bhl.groups { grid-template-columns: 170px minmax(0, 1fr) minmax(230px, 290px); } .groups svg { width: 100%; height: auto; } .stack { display: grid; gap: 6px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); } .stack button { border-color: var(--line); text-align: center; margin: 0; }
+table.groupcmp { width: 100%; max-width: 640px; } .groupcmp .urrow td { font-weight: 600; } #report .plans { display: flex; flex-wrap: wrap; gap: 12px; } #report figure { margin: 0 0 8px; width: 62mm; break-inside: avoid; } #report figure svg { width: 100%; height: auto; max-height: 62mm !important; } #report figcaption { text-align: center; font-size: 8.5pt; }
+@media (max-width: 1150px) { .bhl.groups { grid-template-columns: 150px minmax(0, 1fr); } .bhl.groups > section:last-child { grid-column: 2; } } @media (max-width: 900px) { .bhl.groups { grid-template-columns: minmax(0, 1fr); } .bhl.groups > section:last-child { grid-column: 1; } }
+.pilelist { max-height: 340px; overflow: auto; margin-top: 8px; } .pilelist table { width: 100%; max-width: 760px; } .pilelist td, .pilelist th { padding-left: 2px; padding-right: 2px; } .pilelist td.num { width: 24px; } .pilelist table.edit input:not([type=checkbox]) { width: 100%; min-width: 46px; font-size: 13px; padding-left: 5px; padding-right: 5px; } .pilelist table.edit td:nth-child(3) input:not([type=checkbox]), .pilelist table.edit td:nth-child(4) input:not([type=checkbox]) { min-width: 74px; } .pilelist table.edit td:nth-child(5) input:not([type=checkbox]) { min-width: 68px; } .pilelist td .quiet { padding-left: 2px; padding-right: 2px; } .addpile { margin-top: 8px; } .pilelist thead th { position: sticky; top: 0; background: var(--surface); z-index: 1; } .maptools { align-items: center; flex-wrap: wrap; }
+.maptools button.on { background: var(--accent-soft); color: var(--steel); font-weight: 600; } .selbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin-bottom: 14px; padding: 10px 12px; border: 1px solid #c2571c; border-radius: 6px; background: #fdf3ec; } .selbar strong { width: 100%; } .selbar input { width: 96px; } .selbar select { max-width: 190px; }
+/* Beside the plan: as tall as the plan, never taller; the boreholes and the pile list scroll inside it */
+.planside { min-width: 0; container: planside / inline-size; } .planside h3:first-child { margin-top: 0; } .planside .ticks { grid-template-columns: repeat(auto-fill, minmax(92px, max-content)); gap: 4px 12px; } .planside .pilecol { margin-top: 20px; }
+@media (min-width: 901px) {
+  .planside { position: relative; align-self: stretch; min-height: 400px; } .sidein { position: absolute; inset: 0; display: flex; flex-direction: column; } .sidebody { flex: 1; min-height: 0; overflow: auto; }
+  .planside .pilelist { max-height: none; overflow: visible; }
+  @container planside (min-width: 575px) {
+    .sidebody { display: grid; grid-template-columns: min(260px, 36%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 0 22px; overflow: hidden; } .sidebody > div { min-height: 0; overflow: auto; }
+    .planside .pilecol { margin-top: 0; display: flex; flex-direction: column; } .pilecol > * { flex: none; } .planside .pilelist { flex: 0 1 auto; min-height: 130px; overflow: auto; }
+  }
+}
 </style>
 </head>
 <body>
@@ -181,7 +196,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
   // These four are the only defaults, as decided by the designer on 2026-12-25. Any other soil with NSF must be added with its own value.
   const NSF_BETA = [['Fill', 0.35], ['F1', 0.35], ['F2', 0.25], ['M', 0.22]];
   const nsfSoils = () => NSF_BETA.map(([grades, beta]) => ({ grades, beta, cu: '' }));
-  const VERSION = '1.1';   // shown in the app, reports, CSV and saved projects
+  const VERSION = '2.0';   // shown in the app, reports, CSV and saved projects
   // Resistance factors for DA1-2 (R4), NA to SS EN 1997-1:2010, with and without explicit verification of SLS.
   const SLS_FACTORS = {
     bored: { with: { gb2: 1.7, gs2: 1.4, gt2: 1.7 }, without: { gb2: 2, gs2: 1.6, gt2: 2 } },
@@ -219,7 +234,9 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
       showStress: true,
       boreholes: [],
       piles: [],
-      cases: []
+      cases: [],
+      groups: [],
+      pilePlan: { show: true, names: true, piles: [] }
     };
   }
   const newBorehole = id => ({ id: id || '', e: '', n: '', gl: '', agl: '', wt: '', wts: '', cut: '', start: 0, layers: [], sandwich: {}, ext: { override: false, grade: '', n: '' } });
@@ -228,6 +245,13 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
 
   // A pile to be checked at a given length (Pile Check). Blank loads come from the stress class in the ID.
   const newCase = () => ({ ref: '', bh: '', id: '', length: '', toe: '', wl: '', c1: '', c2: '', t1: '', t2: '', col: '', fel: '', shaftFactor: '' });
+
+  // A pile group for the block check. Positions are in metres, on any grid; B and L replace the block found from them.
+  const newGroup = () => ({ name: '', bh: '', col: '', b: '', l: '', wl: '', c1: '', c2: '', piles: [] });
+  const newGroupPile = id => ({ ref: '', id: id || '', x: '', y: '', length: '' });
+
+  // A pile on the piling plan: its name and position, with a pile ID or diameter in mm if known.
+  const newPlanPile = () => ({ ref: '', e: '', n: '', id: '' });
 
   // ---------- resistance factors by pile type ----------
   const RESIST = ['gb1', 'gs1', 'gt1', 'gb2', 'gs2', 'gt2'];
@@ -858,13 +882,16 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
   }
 
   // ---------- check of given lengths ----------
+  function findBorehole(project, id) {
+    const key = s => String(s).replace(/\s/g, '').toUpperCase();
+    let found = project.boreholes.filter(b => same(b.id, id)); if (!found.length) found = project.boreholes.filter(b => key(b.id) === key(id));
+    if (found.length !== 1) fail(found.length ? 'Borehole ' + id + ' is in the project more than once.' : 'Borehole ' + id + ' is not in the project.');
+    return found[0];
+  }
   // Ready for the calculation: the borehole, the pile with its loads, COL and the length to check.
   function readCase(project, c) {
-    const key = s => String(s).replace(/\s/g, '').toUpperCase();
     if (isBlank(c.bh)) fail('Enter the borehole.');
-    let found = project.boreholes.filter(b => same(b.id, c.bh)); if (!found.length) found = project.boreholes.filter(b => key(b.id) === key(c.bh));
-    if (found.length !== 1) fail(found.length ? 'Borehole ' + c.bh + ' is in the project more than once.' : 'Borehole ' + c.bh + ' is not in the project.');
-    const bh = found[0], has = k => !isBlank(c[k]), entered = has('wl') || has('c1') || has('c2');
+    const bh = findBorehole(project, c.bh), has = k => !isBlank(c[k]), entered = has('wl') || has('c1') || has('c2');
     // A plain number is a diameter in mm; its flags follow from the other entries.
     let id = String(isBlank(c.id) ? '' : c.id).trim(); const plain = /^\d+$/.test(id);
     if (plain) id = 'BP' + id + (num(c.t1) > 0 || num(c.t2) > 0 ? 'T' : '') + (has('fel') ? '-S' : '');
@@ -923,7 +950,117 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     }));
   }
 
-  root.PL = { VERSION, TOL, CASES, CORE_LOSS, num, isBlank, floor50, newProject, newBorehole, newLayer, newPile, newCase, PILE_TYPES, ID_FORM, factorsFor, drivenAsBored, usesDriven, slsChoice, setSls, useDrivenFactors, upgradeDriven, parseId, parseN, resolvePile, gradesOf, activeRules, matchRule, ruleProblems, designSetFile, readDesignSets, compareSet, applyDesignSets, setNames, deleteSet, nsfMissing, addNsfSoils, useReferenceBeta, upgradeNsf, waterReadings, highestWater, waterBelowHighest, settingsProblems, boreholeProblems, boreholeWarnings, lastSignificant, sandwiches, extension, groundAbove, stressAt, runCase, runAll, readCase, runCheck, casesFromDesign, socketColumns };
+  // ---------- pile groups: block failure (SS EN 1997-1 cl. 7.6.2.1) ----------
+  // Plan of the block around circles { x, y, d }: the smallest rectangle B x L around the outer faces, at any angle.
+  // Where the piles do not fill its corners, as in a triangular group, the outline drawn tightly around them is used.
+  function blockShape(list) {
+    const pts = [];
+    list.forEach(c => { for (let i = 0; i < 360; i++) { const a = i * Math.PI / 180; pts.push([c.x + c.d / 2 * Math.cos(a), c.y + c.d / 2 * Math.sin(a)]); } });
+    pts.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const half = src => { const o = []; src.forEach(p => { while (o.length > 1 && (o[o.length - 1][0] - o[o.length - 2][0]) * (p[1] - o[o.length - 2][1]) - (o[o.length - 1][1] - o[o.length - 2][1]) * (p[0] - o[o.length - 2][0]) <= 1e-12) o.pop(); o.push(p); }); o.pop(); return o; };
+    const hull = half(pts).concat(half(pts.slice().reverse()));
+    let perimeter = 0, area = 0, best = null;
+    hull.forEach((p, i) => {
+      const q = hull[(i + 1) % hull.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]); perimeter += len; area += (p[0] * q[1] - q[0] * p[1]) / 2;
+      if (len < 1e-9) return;
+      const u = [(q[0] - p[0]) / len, (q[1] - p[1]) / len], v = [-u[1], u[0]], span = w => { const at = list.map(c => c.x * w[0] + c.y * w[1]); return [Math.min(...at.map((t, k) => t - list[k].d / 2)), Math.max(...at.map((t, k) => t + list[k].d / 2))]; };
+      const a = span(u), b = span(v), A = (a[1] - a[0]) * (b[1] - b[0]);
+      if (!best || A < best.A - 1e-9) best = { A, sides: [a[1] - a[0], b[1] - b[0]], corners: [[a[0], b[0]], [a[1], b[0]], [a[1], b[1]], [a[0], b[1]]].map(([s, t]) => [s * u[0] + t * v[0], s * u[1] + t * v[1]]) };
+    });
+    const B = Math.min(...best.sides), L = Math.max(...best.sides), r = Math.max(...list.map(c => c.d)) / 2;
+    const full = best.A - area <= (4 - Math.PI) * r * r * 1.001 + 1e-3;
+    return full ? { kind: 'rectangle', B, L, perimeter: 2 * (B + L), area: B * L, points: best.corners } : { kind: 'outline', B, L, perimeter, area, points: hull };
+  }
+  const groupRows = g => g.piles.filter(x => ['ref', 'id', 'x', 'y', 'length'].some(k => !isBlank(x[k])));
+  function runGroup(project, g) {
+    const res = { name: String(g.name || ''), bh: String(g.bh || ''), status: 'error', message: '', warnings: [], piles: [], shape: null, spacing: null };
+    const warn = t => { if (!res.warnings.includes(t)) res.warnings.push(t); };
+    try {
+      const rows = groupRows(g), manual = !isBlank(g.b) || !isBlank(g.l);
+      if (rows.length < 2) fail('Add at least two piles to this group.');
+      const input = id => project.piles.find(x => same(x.id, id)) || newPile(id);
+      rows.forEach((x, i) => { const name = isBlank(x.ref) ? String(i + 1) : String(x.ref); let d; try { d = parseId(x.id); } catch (e) { fail('Pile ' + name + ': ' + e.message); } res.piles.push({ name, id: x.id, d: d.diameter, type: d.type, x: num(x.x), y: num(x.y), row: x }); });
+      const placed = res.piles.every(q => Number.isFinite(q.x) && Number.isFinite(q.y));
+      if (placed) {
+        res.piles.forEach((a, i) => res.piles.slice(i + 1).forEach(b => {
+          const s = Math.hypot(a.x - b.x, a.y - b.y), d = (a.d + b.d) / 2;
+          if (s < d - 1e-4 && a.type !== 'SBP' && b.type !== 'SBP') fail('Piles ' + a.name + ' and ' + b.name + ' overlap: their centres are ' + s.toFixed(2) + ' m apart.');
+          if (!res.spacing || s / d < res.spacing.ratio) res.spacing = { s, ratio: s / d, a: a.name, b: b.name };
+        }));
+        res.shape = blockShape(res.piles);
+        // A gap this wide means a mistyped position or another grid, and the block around it would be far too strong.
+        const near = [res.piles[0]], rest = res.piles.slice(1);
+        while (rest.length && !manual) {
+          let best = null; rest.forEach(a => near.forEach(b => { const s = Math.hypot(a.x - b.x, a.y - b.y), d = (a.d + b.d) / 2; if (!best || s / d < best.ratio) best = { a, b, s, ratio: s / d }; }));
+          if (best.ratio > 10) { res.shape = null; fail('Piles ' + best.b.name + ' and ' + best.a.name + ' are ' + best.s.toFixed(2) + ' m apart, more than 10 diameters, with none between. Check the positions, in metres and all on one grid, or split the group.'); }
+          near.push(best.a); rest.splice(rest.indexOf(best.a), 1);
+        }
+      }
+      if (manual) {
+        const s = [positive(g.b, 'Block B'), positive(g.l, 'Block L')], B = Math.min(...s), L = Math.max(...s), old = res.shape;
+        if (old && B * L > old.B * old.L * 1.001) warn('The block entered, ' + B.toFixed(2) + ' x ' + L.toFixed(2) + ' m, is larger than the ' + old.B.toFixed(2) + ' x ' + old.L.toFixed(2) + ' m around the piles.');
+        res.shape = { kind: 'entered', B, L, perimeter: 2 * (B + L), area: B * L, points: null };
+      } else if (!placed) { const q = res.piles.find(z => !Number.isFinite(z.x) || !Number.isFinite(z.y)); fail('Pile ' + q.name + ': enter its position, or enter B and L of the block.'); }
+
+      const setBad = settingsProblems(project); if (setBad.length) fail(setBad[0]);
+      if (isBlank(g.bh)) fail('Choose the borehole.');
+      const p = numeric(project), bh = findBorehole(project, g.bh), method = p.nsf.method, bhBad = boreholeProblems(project, bh); res.bh = bh.id;
+      if (!bhBad.ok) { const k = Object.keys(bhBad.rows)[0]; fail(bh.id + ': ' + (bhBad.head[0] || 'layer ' + (Number(k) + 1) + ': ' + bhBad.rows[k][0])); }
+      const profs = new Map(), profile = col => { if (!profs.has(col)) profs.set(col, buildProfile(p, bh, col, method)); return profs.get(col); }, designed = new Map();
+      const design = (own, col) => { const k = String(own.id).toUpperCase() + '|' + col; if (!designed.has(k)) designed.set(k, runCase(project, bh, Object.assign({}, own, { col }))); return designed.get(k); };
+      // The piles acting individually, each at its own length
+      res.piles.forEach(q => {
+        try {
+          const own = input(q.id), pile = resolvePile(p, own), col = !isBlank(g.col) ? need(g.col, 'COL RL') : pile.col !== null ? pile.col : need(bh.cut, 'COL RL (none on the group, the pile type or the borehole)');
+          if (pile.fel !== null && pile.fel > col + TOL) fail('FEL is above COL.');
+          q.designed = isBlank(q.row.length);
+          if (q.designed) { const c = design(own, col); if (c.status !== 'ok') fail('no designed length at ' + bh.id + '. ' + c.message + ' Enter a length to check it.'); q.L = c.result.L; } else q.L = positive(q.row.length, 'Length');
+          const e = evaluate(p, profile(col), pile, q.L); if (!e) fail('the toe is below the ground profile.');
+          Object.assign(q, { pile, col, toe: e.toe, result: e, over: Object.keys(e.util).some(k => e.util[k] > 1 + TOL) || /^(Founding grade|Rock penetration|Rock socket)$/.test(e.governing), pass: e.pass });
+          pile.warnings.forEach(warn);
+          if (pile.t1 + pile.t2 > 0) warn('Tension on the group is not covered by the block check.');
+        } catch (e) { fail('Pile ' + q.name + ': ' + e.message); }
+      });
+      const all = f => res.piles.map(f), sum = f => all(f).reduce((a, b) => a + b, 0);
+      // Loads: those of the piles together, unless the column load is given
+      res.loads = { wl: sum(q => q.pile.wl), c1: sum(q => q.pile.c1), c2: sum(q => q.pile.c2) }; res.own = Object.assign({}, res.loads);
+      if (['wl', 'c1', 'c2'].some(k => !isBlank(g[k]))) {
+        const wl = positive(g.wl, 'Group working load');
+        if (isBlank(g.c1) !== isBlank(g.c2)) fail('Enter both DA1-1 and DA1-2 group loads, or leave both blank to use 1.4 and 1.12 x working load.');
+        res.entered = true; res.loads = isBlank(g.c1) ? { wl, c1: floor50(1.4 * wl), c2: floor50(1.12 * wl) } : { wl, c1: positive(g.c1, 'DA1-1 group load'), c2: positive(g.c2, 'DA1-2 group load') };
+        if (res.loads.c1 > res.own.c1 + TOL || res.loads.c2 > res.own.c2 + TOL) warn('The group load entered is more than the design loads of its piles together.');
+      }
+      // The block as one large pile, from the lowest COL to the highest toe. fs, qb, factors and NSF are those of the piles.
+      const col = Math.min(...all(q => q.col)), toe = Math.max(...all(q => q.toe)), D = r6(col - toe), fels = all(q => q.pile.fel).filter(v => v !== null), prof = profile(col);
+      if (!(D > 0)) fail('The highest toe is above the lowest COL.');
+      if (toe - Math.min(...all(q => q.toe)) > TOL) warn('Toe levels differ. The block is taken down to the highest toe, RL ' + toe.toFixed(2) + '.');
+      const first = res.piles.find(q => q.type !== 'DP'), block = evaluate(p, prof, { type: first ? first.type : 'DP', diameter: Math.max(...all(q => q.d)), area: res.shape.area, perimeter: res.shape.perimeter, shaftFactor: 1, fel: fels.length ? Math.min(...fels) : null, wl: res.loads.wl, c1: res.loads.c1, c2: res.loads.c2, t1: 0, t2: 0 }, D, true);
+      Object.assign(res, { col, toe, D, prof, result: block, cases: ['c1', 'c2'].map(key => {
+        const R = { block: block.R[key], piles: sum(q => q.result.R[key]) }, lower = R.block < R.piles ? 'block' : 'piles', load = res.loads[key], ur = { block: ratio(load, R.block), piles: ratio(load, R.piles) };
+        return { key, name: CASES.find(c => c.key === key).name, load, R, ur, lower, UR: ur[lower], target: p.targets[key], share: ur[lower] / p.targets[key] };
+      }) });
+      res.governs = res.cases[1].share > res.cases[0].share ? res.cases[1] : res.cases[0];
+      res.sum = { Qs: sum(q => q.result.Qs), Qb: sum(q => q.result.Qb), NSF: sum(q => q.result.NSF) };
+      res.over = res.piles.filter(q => q.over).length; res.high = res.piles.filter(q => !q.pass && !q.over).length;
+      const state = f => res.cases.every(c => f(c) <= c.target * (1 + TOL)) ? 'pass' : res.cases.every(c => f(c) <= 1 + TOL) ? 'target' : 'fail', rank = ['pass', 'target', 'fail'];
+      res.block = state(c => c.ur.block); res.together = state(c => c.ur.piles); res.single = res.over ? 'fail' : res.high ? 'target' : 'pass';
+      res.status = rank[Math.max(...[res.block, res.together, res.single].map(s => rank.indexOf(s)))];
+      if (prof.above) warn(aboveText(prof.above));
+      const beyond = Math.max(...all(q => q.result.beyond)); if (beyond > TOL) warn('Relies on assumed ground: the deepest toe is ' + beyond.toFixed(2) + ' m below borehole termination.');
+      remarks(res, bh, prof);
+    } catch (e) { res.status = 'error'; res.message = e.message; }
+    return res;
+  }
+  // Piles on a regular grid, centred on 0, 0 and numbered along each row.
+  function gridPiles(id, nx, ny, sx, sy) {
+    const n = (v, l) => { const x = num(v); if (!(x >= 1 && x <= 50 && Number.isInteger(x))) fail(l + ' must be a whole number from 1 to 50.'); return x; };
+    const a = n(nx, 'Piles along X'), b = n(ny, 'Piles along Y'), s = a > 1 ? positive(sx, 'Spacing along X') : 0, t = b > 1 ? positive(sy, 'Spacing along Y') : 0; parseId(id);
+    if (a * b < 2) fail('A group needs at least two piles.');
+    const out = []; for (let j = 0; j < b; j++) for (let i = 0; i < a; i++) out.push(Object.assign(newGroupPile(id), { ref: 'P' + (out.length + 1), x: r6((i - (a - 1) / 2) * s), y: r6(((b - 1) / 2 - j) * t) }));
+    return out;
+  }
+
+  root.PL = { VERSION, newPlanPile, newGroup, newGroupPile, groupRows, blockShape, runGroup, gridPiles, TOL, CASES, CORE_LOSS, num, isBlank, floor50, newProject, newBorehole, newLayer, newPile, newCase, PILE_TYPES, ID_FORM, factorsFor, drivenAsBored, usesDriven, slsChoice, setSls, useDrivenFactors, upgradeDriven, parseId, parseN, resolvePile, gradesOf, activeRules, matchRule, ruleProblems, designSetFile, readDesignSets, compareSet, applyDesignSets, setNames, deleteSet, nsfMissing, addNsfSoils, useReferenceBeta, upgradeNsf, waterReadings, highestWater, waterBelowHighest, settingsProblems, boreholeProblems, boreholeWarnings, lastSignificant, sandwiches, extension, groundAbove, stressAt, runCase, runAll, readCase, runCheck, casesFromDesign, socketColumns };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script>
@@ -1127,7 +1264,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
 })(window);
 </script>
 <script>
-/* Borehole plan and section. Boreholes are drawn at their logged levels and true spacing, with pile toe levels.
+/* Borehole and pile plan, and borehole section. Boreholes are drawn at their logged levels and true spacing, with pile toe levels.
    The ground between boreholes is never drawn or inferred. */
 (function () {
   'use strict';
@@ -1159,6 +1296,80 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     return h('div', { class: 'showlist' }, h('div', { class: 'toolbar', style: 'margin-bottom:6px' }, h('label', { class: 'inline' }, all, h('strong', {}, 'Show all')), count),
       h('div', { class: 'ticks' }, list.map((b, i) => h('label', { class: 'inline' + (located(b) ? '' : ' muted'), title: located(b) ? '' : 'Enter its easting and northing to show it' }, boxes[i], idOf(b) + (located(b) ? '' : ' (no coordinates)')))));
   }
+  // ---------- piles on the plan ----------
+  const HEADS = { ref: /^pile$|^(pile )?(no|name|ref|mark|number)\b/i, id: /\bid\b|type|dia|size/i, e: /east|^x\b/i, n: /north|^y\b/i };
+  const PCOLS = [['ref', 'Pile no.', 1, HEADS.ref], ['e', 'Easting (m)', 0, HEADS.e], ['n', 'Northing (m)', 0, HEADS.n], ['id', 'Pile ID or dia. (mm)', 1, HEADS.id]];
+  // Pastes a block from Excel into a list of rows. 12,345.67 is read as 12345.67. A heading row is skipped; where its
+  // headings are recognised, the columns are taken by name, so northing before easting is read correctly.
+  function placeTable(list, make, cols, row, col, text) {
+    const lines = text.replace(/\r/g, '').replace(/\n+$/, '').split('\n').map(l => l.split('\t').map(v => v.trim()));
+    let to = j => cols[col + j]; const top = lines[0];
+    if (lines.length > 1 && !top.some(v => /\d/.test(v)) && top.some(v => cols.some(c => c[3].test(v)))) {
+      lines.shift(); const by = top.map(v => cols.find(c => c[3].test(v))), known = by.filter(Boolean);
+      if (known.length > 1 && new Set(known).size === known.length) to = j => by[j];
+    }
+    lines.forEach((l, i) => {
+      if (!list[row + i]) list.push(make());
+      l.forEach((v, j) => { const d = to(j); if (!d) return; if (!d[2] && /^-?\d{1,3}(,\d{3})+(\.\d+)?$/.test(v)) v = v.replace(/,/g, ''); const x = PL.num(v); list[row + i][d[0]] = d[2] || Number.isNaN(x) ? v : x; });
+    });
+    return lines.length;
+  }
+  const filled = q => PCOLS.some(c => !PL.isBlank(q[c[0]]));
+  function sizeOf(id) { const t = String(id === undefined || id === null ? '' : id).trim(); if (/^\d+$/.test(t)) return Number(t) / 1000 || null; try { return t ? PL.parseId(t).diameter : null; } catch (e) { return null; } }
+  const pileList = P => P.pilePlan.piles.filter(filled).map((q, i) => ({ row: q, name: PL.isBlank(q.ref) ? 'Row ' + (i + 1) : String(q.ref).trim(), id: String(q.id || '').trim(), e: n(q.e), n: n(q.n), d: sizeOf(q.id), ok: located(q) }));
+  // What to check in the list. A note may carry a correction for the whole list.
+  function pileNotes(P) {
+    const list = pileList(P), on = list.filter(q => q.ok), out = [], some = a => a.slice(0, 6).join(', ') + (a.length > 6 ? ' and ' + (a.length - 6) + ' more' : '');
+    const lost = list.filter(q => !q.ok); if (lost.length) out.push({ text: 'Not on the plan, easting or northing missing or not a number: ' + some(lost.map(q => q.name)) + '.' });
+    const seen = new Map(), twice = new Set(); list.forEach(q => { const k = q.name.toUpperCase(); if (seen.has(k)) twice.add(q.name); seen.set(k, q); }); if (twice.size) out.push({ text: 'Pile number used more than once: ' + some([...twice]) + '.' });
+    const odd = list.filter(q => q.id && !q.d); if (odd.length) out.push({ text: 'Pile ID or diameter not recognised, so drawn as a dot: ' + some(odd.map(q => q.name + ' (' + q.id + ')')) + '.' });
+    const near = [], sorted = on.slice().sort((a, b) => a.e - b.e), wide = Math.max(0.1, ...on.map(q => q.d || 0));
+    sorted.forEach((a, i) => { for (let j = i + 1; j < sorted.length && sorted[j].e - a.e < wide; j++) { const b = sorted[j], s = Math.hypot(a.e - b.e, a.n - b.n); if (s < (a.d && b.d ? (a.d + b.d) / 2 - 1e-3 : 0.1)) near.push(a.name + ' and ' + b.name + ' (' + s.toFixed(2) + ' m)'); } });
+    if (near.length) out.push({ text: 'Piles overlapping, by centre distance: ' + some(near) + '.' });
+    // Far from every borehole: usually the two columns are swapped, or the plan is in millimetres
+    const bh = P.boreholes.filter(located).map(b => [n(b.e), n(b.n)]), box = a => { const x = a.map(p => p[0]), y = a.map(p => p[1]), q = [Math.min(...x), Math.max(...x), Math.min(...y), Math.max(...y)]; return { c: [(q[0] + q[1]) / 2, (q[2] + q[3]) / 2], span: Math.max(q[1] - q[0], q[3] - q[2]) }; };
+    if (bh.length && on.length) {
+      const far = f => { const Q = box(on.map(f)), s = Math.min(...bh.map(p => Math.hypot(Q.c[0] - p[0], Q.c[1] - p[1]))); return s > 3 * Math.max(Q.span, 200) ? s : 0; }, s = far(q => [q.e, q.n]);
+      const each = f => () => P.pilePlan.piles.forEach(q => { if (located(q)) f(q); });
+      if (s && !far(q => [q.n, q.e])) out.push({ text: 'The piles are far from the boreholes, but match them with easting and northing swapped.', label: 'Swap easting and northing', fix: each(q => { const t = q.e; q.e = q.n; q.n = t; }) });
+      else if (s && !far(q => [q.e / 1000, q.n / 1000])) out.push({ text: 'The piles are far from the boreholes, but match them if their coordinates are in millimetres.', label: 'Convert to metres', fix: each(q => { q.e = Math.round(n(q.e) * 1000) / 1e6; q.n = Math.round(n(q.n) * 1000) / 1e6; }) });
+      else if (s) out.push({ text: 'The piles are about ' + (s > 5000 ? (s / 1000).toFixed(0) + ' km' : s.toFixed(0) + ' m') + ' from the nearest borehole. Check that both use the same grid.' });
+    }
+    return out;
+  }
+  // ---------- pile groups from the plan ----------
+  // A group made here copies each pile's number, position and ID, and marks the row "plan" so later changes can be found by pile number.
+  const upper = v => String(v).trim().toUpperCase(), asId = v => { const t = String(v || '').trim(); return /^\d+$/.test(t) ? 'BP' + t : t; };
+  const groupName = (g, i) => PL.isBlank(g.name) ? 'Group ' + (i + 1) : String(g.name);
+  function nextName(P) { let i = 1; while (P.groups.some(g => upper(g.name) === 'PC' + i)) i++; return 'PC' + i; }
+  function nearest(P, list) {
+    if (!list.length) return null; const e = list.reduce((a, q) => a + q.e, 0) / list.length, m = list.reduce((a, q) => a + q.n, 0) / list.length;
+    return P.boreholes.filter(b => idOf(b) && located(b)).map(b => ({ id: idOf(b), dist: Math.hypot(n(b.e) - e, n(b.n) - m) })).sort((a, b) => a.dist - b.dist)[0] || null;
+  }
+  // The group each plan pile is already in, by pile number
+  function grouped(P) { const m = new Map(); P.groups.forEach((g, i) => g.piles.forEach(r => { if (r.plan && !PL.isBlank(r.ref) && !m.has(upper(r.ref))) m.set(upper(r.ref), i); })); return m; }
+  function groupFrom(P, list, o) {
+    if (!list.length) throw new Error('Select piles on the plan first.');
+    const into = o.into === undefined || o.into === 'new' ? null : P.groups[Number(o.into)], every = pileList(P), some = a => a.slice(0, 5).map(q => q.name).join(', ') + (a.length > 5 ? ' and more' : '');
+    if (!into && list.length < 2) throw new Error('A group needs at least two piles.');
+    const plain = list.filter(q => PL.isBlank(q.row.ref)); if (plain.length) throw new Error('Give every selected pile a pile number first: ' + some(plain) + '.');
+    const twice = list.filter(q => every.filter(x => upper(x.name) === upper(q.name)).length > 1); if (twice.length) throw new Error('Pile number used more than once in the pile list: ' + some(twice) + '. Correct it first.');
+    const ids = list.map(q => { const id = asId(q.id || o.id); if (!id) throw new Error('Enter the pile ID for the piles without one.'); try { PL.parseId(id); } catch (e) { throw new Error(q.name + ': ' + e.message); } return id; });
+    const g = into || Object.assign(PL.newGroup(), { name: PL.isBlank(o.name) ? nextName(P) : o.name, bh: o.bh || (nearest(P, list) || { id: '' }).id }), names = new Set(list.map(q => upper(q.name)));
+    P.groups.forEach(x => { if (x !== g) x.piles = x.piles.filter(r => !(r.plan && names.has(upper(r.ref)))); });
+    const kept = PL.groupRows(g).filter(r => !(r.plan && names.has(upper(r.ref))));
+    g.piles = kept.concat(list.map((q, i) => Object.assign(PL.newGroupPile(ids[i]), { ref: q.name, x: q.e, y: q.n, plan: true })));
+    list.forEach((q, i) => { if (!q.id) q.row.id = ids[i]; });
+    if (!into) P.groups.push(g);
+    return P.groups.indexOf(g);
+  }
+  // Piles of a group that no longer agree with the pile list, and the correction
+  function planChanges(P, g) {
+    const by = new Map(pileList(P).map(q => [upper(q.name), q])), moved = [], gone = [];
+    g.piles.filter(r => r.plan).forEach(r => { const q = by.get(upper(r.ref)); if (!q) gone.push(String(r.ref)); else if (q.ok && (Math.abs(q.e - n(r.x)) > 5e-4 || Math.abs(q.n - n(r.y)) > 5e-4 || (q.id && upper(asId(q.id)) !== upper(r.id)))) moved.push({ r, q }); });
+    return { moved: moved.map(m => m.q.name), gone, update() { moved.forEach(({ r, q }) => { r.x = q.e; r.y = q.n; if (q.id) r.id = asId(q.id); }); } };
+  }
+  const outlines = P => P.groups.map((g, i) => { const c = g.piles.filter(r => r.plan && isNum(n(r.x)) && isNum(n(r.y)) && sizeOf(r.id)).map(r => ({ x: n(r.x), y: n(r.y), d: sizeOf(r.id) })); return c.length > 1 ? { name: groupName(g, i), points: PL.blockShape(c).points } : null; }).filter(Boolean);
   // Distances along the line joining the boreholes in the chosen order.
   function route(list) {
     let at = 0;
@@ -1214,20 +1425,32 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
   }
   const panView = (v, dx, dy) => Object.assign({}, v, { e: v.e - dx / v.k, n: v.n + dy / v.k });
   // The drawing with its controls. Symbols and names keep their size, so zooming in separates crowded boreholes.
-  function planBox(P, toggle) {
-    const h = A.h, all = P.boreholes.filter(b => idOf(b) && located(b)), on = all.filter(b => !hidden(b)); if (!on.length) return null;
-    const key = all.map(b => idOf(b) + n(b.e) + ',' + n(b.n)).join('|'); if (!view || view.key !== key) view = Object.assign(fitView(on), { key });
-    const svg = h('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, style: FONT, role: 'group', tabindex: 0, 'aria-label': 'Borehole plan, north up. Arrow keys move it, plus and minus zoom, 0 fits all.' });
-    const paint = v => { if (v) view = v; svg.replaceChildren(...planParts(P, on, toggle).flat(9).filter(Boolean)); }, fit = () => paint(Object.assign(fitView(on), { key })), zoom = by => paint(zoomView(view, by, MID, H / 2));
+  function planBox(P, toggle, pick) {
+    const h = A.h, all = P.boreholes.filter(b => idOf(b) && located(b)), on = all.filter(b => !hidden(b)), piles = P.pilePlan.show ? pileList(P).filter(q => q.ok) : [], every = on.concat(piles); if (!every.length) return null;
+    const key = all.map(b => idOf(b) + n(b.e) + ',' + n(b.n)).join('|') + '|' + piles.length; if (!view || view.key !== key) view = Object.assign(fitView(every), { key });
+    const blocks = piles.length ? outlines(P) : [], choose = list => { pick.take(list); paint(); }, ctx = { piles, blocks, has: q => pick.sel.has(q.row), choose };
+    const said = h('span', { class: 'msg muted', role: 'status' });
+    const svg = h('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, style: FONT, role: 'group', tabindex: 0, 'aria-label': 'Plan of ' + on.length + ' boreholes' + (piles.length ? ' and ' + piles.length + ' piles' : '') + ', north up. Arrow keys move it, plus and minus zoom, 0 fits all.' });
+    const paint = v => { if (v) view = v; const d = planParts(P, on, toggle, ctx); svg.replaceChildren(...d.kids.flat(9).filter(Boolean)); said.textContent = piles.length && P.pilePlan.names && d.named < d.inView ? 'Pile names: ' + d.named + ' of ' + d.inView + ' in view. Zoom in to see the rest.' : ''; }, fit = () => paint(Object.assign(fitView(every), { key })), zoom = by => paint(zoomView(view, by, MID, H / 2));
     const at = e => { const m = svg.getScreenCTM(); return [(e.clientX - m.e) / m.a, (e.clientY - m.f) / m.d]; };      // allows for the border and page scaling
-    let from = null, moved = false;
+    let from = null, moved = false, band = null;
     const drag = e => {
       if (!from) return; const p = at(e);
       if (!moved && Math.hypot(p[0] - from.p[0], p[1] - from.p[1]) < 4) return;            // a small slip is still a click
-      moved = true; svg.style.cursor = 'grabbing'; paint(panView(from.v, p[0] - from.p[0], p[1] - from.p[1]));
+      moved = true;
+      if (from.box) {
+        if (!band) { band = h('rect', { fill: '#c2571c22', stroke: '#c2571c', 'stroke-dasharray': '4 3' }); svg.append(band); }
+        [['x', Math.min(p[0], from.p[0])], ['y', Math.min(p[1], from.p[1])], ['width', Math.abs(p[0] - from.p[0])], ['height', Math.abs(p[1] - from.p[1])]].forEach(([k, v]) => band.setAttribute(k, v)); from.to = p; return;
+      }
+      svg.style.cursor = 'grabbing'; paint(panView(from.v, p[0] - from.p[0], p[1] - from.p[1]));
     };
-    const drop = () => { from = null; svg.style.cursor = ''; window.removeEventListener('pointermove', drag); window.removeEventListener('pointerup', drop); window.removeEventListener('pointercancel', drop); };
-    svg.addEventListener('pointerdown', e => { if (e.button !== 0 && e.button !== 1) return; if (e.button === 1) e.preventDefault(); from = { p: at(e), v: view }; moved = false; window.addEventListener('pointermove', drag); window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', drop); });
+    const drop = e => {
+      const f = from; from = null; svg.style.cursor = ''; if (band) { band.remove(); band = null; }
+      if (f && f.box && f.to && e && e.type === 'pointerup') {
+        const X = q => MID + (q.e - view.e) * view.k, Y = q => H / 2 - (q.n - view.n) * view.k, within = (v, a, b) => v >= Math.min(a, b) && v <= Math.max(a, b);
+        const hit = piles.filter(q => within(X(q), f.p[0], f.to[0]) && within(Y(q), f.p[1], f.to[1])); if (hit.length) { pick.add(hit); paint(); }
+      } window.removeEventListener('pointermove', drag); window.removeEventListener('pointerup', drop); window.removeEventListener('pointercancel', drop); };
+    svg.addEventListener('pointerdown', e => { if (e.button !== 0 && e.button !== 1) return; if (e.button === 1) e.preventDefault(); from = { p: at(e), v: view, box: e.button === 0 && piles.length > 0 && (pick.box || e.shiftKey) }; moved = false; window.addEventListener('pointermove', drag); window.addEventListener('pointerup', drop); window.addEventListener('pointercancel', drop); });
     svg.addEventListener('click', e => { if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; } }, true);
     svg.addEventListener('wheel', e => { e.preventDefault(); const p = at(e); paint(zoomView(view, Math.pow(1.0015, -Math.max(-240, Math.min(240, e.deltaMode ? e.deltaY * 40 : e.deltaY))), p[0], p[1])); }, { passive: false });
     svg.addEventListener('keydown', e => {
@@ -1236,15 +1459,36 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
       e.preventDefault();
     });
     paint();
-    return { svg, tools: h('div', { class: 'maptools' }, h('button', { 'aria-label': 'Zoom in', title: 'Zoom in', onclick: () => zoom(1.4) }, '+'), h('button', { 'aria-label': 'Zoom out', title: 'Zoom out', onclick: () => zoom(1 / 1.4) }, '\u2212'), h('button', { onclick: fit }, 'Zoom to fit')) };
+    const boxed = h('button', { 'aria-pressed': !!pick.box, class: pick.box ? 'on' : '', title: 'Drag a box around piles to select them. Holding Shift does the same.', onclick: () => { pick.box = !pick.box; boxed.className = pick.box ? 'on' : ''; boxed.setAttribute('aria-pressed', String(pick.box)); } }, 'Box select');
+    return { svg, paint: () => paint(), tools: h('div', { class: 'maptools' }, h('button', { 'aria-label': 'Zoom in', title: 'Zoom in', onclick: () => zoom(1.4) }, '+'), h('button', { 'aria-label': 'Zoom out', title: 'Zoom out', onclick: () => zoom(1 / 1.4) }, '\u2212'), h('button', { onclick: fit }, 'Zoom to fit'), piles.length ? boxed : null, said) };
   }
-  function planParts(P, on, toggle) {
-    const h = A.h, order = inSection(P), k = view.k, x = e => MID + (e - view.e) * k, y = v => H / 2 - (v - view.n) * k;
+  function planParts(P, on, toggle, ctx) {
+    const piles = ctx.piles, h = A.h, order = inSection(P), k = view.k, x = e => MID + (e - view.e) * k, y = v => H / 2 - (v - view.n) * k;
     const pts = on.map(b => ({ b, x: x(n(b.e)), y: y(n(b.n)), name: idOf(b), at: order.findIndex(id => same(id, idOf(b))) }));
     const kids = [h('rect', { x: 0, y: 0, width: W, height: H, fill: '#fff' })];
     const line = order.map(id => pts.find(p => same(idOf(p.b), id))).filter(Boolean);
     if (line.length > 1) kids.push(h('path', { d: line.map((p, i) => (i ? 'L' : 'M') + p.x.toFixed(1) + ' ' + p.y.toFixed(1)).join(''), fill: 'none', stroke: '#2b3a8c', 'stroke-width': 1.5, 'stroke-dasharray': '6 4' }));
     const names = placeNames(pts);
+    // Piles at true size where the diameter is known, never smaller than a dot. A name is drawn only where it is clear and its own pile is the nearest.
+    const taken = pts.map(p => [p.x - 9, p.y - 9, p.x + 9, p.y + 9]).concat(names.map(t => t.area)), clear = (a, own) => taken.every(o => o === own || a[0] >= o[2] || a[2] <= o[0] || a[1] >= o[3] || a[3] <= o[1]);
+    const inView = piles.map(q => ({ q, x: x(q.e), y: y(q.n), r: Math.max(2.5, (q.d || 0) / 2 * k) })).filter(p => p.x > -p.r && p.x < W + p.r && p.y > -p.r && p.y < H + p.r); let named = 0;
+    inView.forEach(p => { p.own = [p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r]; });
+    ctx.blocks.forEach(b => { const q = b.points.map(t => [x(t[0]), y(t[1])]); kids.push(h('path', { class: 'block', d: 'M' + q.map(t => t[0].toFixed(1) + ' ' + t[1].toFixed(1)).join('L') + 'Z', fill: '#2c7a4b14', stroke: '#2c7a4b', 'stroke-width': 1.2 })); });
+    const act = (p, e) => { if (e.type === 'keydown' && e.key !== 'Enter' && e.key !== ' ') return; e.preventDefault(); ctx.choose([p.q]); if (e.type === 'keydown') { const c = document.querySelector('[data-pile="' + piles.indexOf(p.q) + '"]'); if (c) c.focus(); } };
+    inView.forEach(p => { p.on = ctx.has(p.q); kids.push(h('circle', { class: 'pile pt', 'data-pile': piles.indexOf(p.q), role: 'button', tabindex: 0, 'aria-pressed': p.on, 'aria-label': 'Pile ' + p.q.name, onclick: e => act(p, e), onkeydown: e => act(p, e), cx: p.x.toFixed(1), cy: p.y.toFixed(1), r: (p.on ? Math.max(p.r, 4) : p.r).toFixed(1), fill: p.on ? '#c2571c' : '#fbe3d6', stroke: '#c2571c', 'stroke-width': 1.1 }, h('title', {}, p.q.name + (p.q.id ? ', ' + p.q.id : '') + ': E ' + p.q.e.toFixed(2) + ', N ' + p.q.n.toFixed(2)))); });
+    // Group names above their blocks, or below, right or left where that is taken
+    ctx.blocks.forEach(b => { const q = b.points.map(t => [x(t[0]), y(t[1])]), X = (Math.min(...q.map(t => t[0])) + Math.max(...q.map(t => t[0]))) / 2, top = Math.min(...q.map(t => t[1])), low = Math.max(...q.map(t => t[1])), side = (Math.max(...q.map(t => t[0])) - Math.min(...q.map(t => t[0]))) / 2, w = b.name.length * 6.6 / 2, mid = (top + low) / 2 + 4;
+      const area = s => [s[0] - w, s[1] - 10, s[0] + w, s[1] + 2], s = [[X, top - 4], [X, low + 12], [X + side + w + 4, mid], [X - side - w - 4, mid]].find(t => clear(area(t))); if (!s) return; taken.push(area(s)); kids.push(h('text', { class: 'block-name', x: s[0].toFixed(1), y: s[1].toFixed(1), 'text-anchor': 'middle', 'pointer-events': 'none', style: 'fill:#1f5c38;font-weight:600;stroke:#fff;stroke-width:3px;paint-order:stroke' }, b.name)); });
+    if (P.pilePlan.names) {
+      const label = (p, X, Y, anchor, inside) => { named++; kids.push(h('text', { class: 'pile-name', x: X.toFixed(1), y: Y.toFixed(1), 'text-anchor': anchor, 'pointer-events': 'none', style: inside && p.on ? 'fill:#fff;font-size:10px;font-weight:600' : 'fill:#8a3b10;font-size:10px;stroke:#fff;stroke-width:2.5px;paint-order:stroke' }, p.q.name)); };
+      const outside = inView.filter(p => { const w = p.q.name.length * 5.8; if (w > 2 * p.r - 3) return true; if (clear([p.x - w / 2, p.y - 6, p.x + w / 2, p.y + 6])) label(p, p.x, p.y + 3.5, 'middle', true); return false; });
+      inView.forEach(p => taken.push(p.own));
+      outside.forEach(p => {
+        const w = p.q.name.length * 5.8 + 2, g = p.r + 3, spots = [[p.x + g, p.y - 5, 'start', 0], [p.x - g - w, p.y - 5, 'end', w], [p.x - w / 2, p.y - g - 10, 'middle', w / 2], [p.x - w / 2, p.y + g, 'middle', w / 2]];
+        const gap = (t, q) => Math.hypot(Math.max(t[0] - q.x, 0, q.x - t[0] - w), Math.max(t[1] - q.y, 0, q.y - t[1] - 10)) - q.r;
+        const s = spots.find(t => clear([t[0], t[1], t[0] + w, t[1] + 10], p.own) && inView.every(q => q === p || gap(t, q) > gap(t, p) + 3)); if (!s) return; taken.push([s[0], s[1], s[0] + w, s[1] + 10]); label(p, s[0] + s[3], s[1] + 8.5, s[2]);
+      });
+    }
     names.forEach((t, i) => { if (t.leader) kids.push(h('line', { x1: pts[i].x, y1: pts[i].y, x2: pts[i].x + t.dx, y2: pts[i].y + t.dy - 4, stroke: '#8b949c', 'stroke-width': 0.8 })); });
     pts.forEach((p, i) => {
       const t = names[i];
@@ -1257,7 +1501,8 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     const bar = nice(90 / k);
     kids.push(h('path', { d: 'M' + (W - 28) + ' 52V20M' + (W - 34) + ' 30L' + (W - 28) + ' 18L' + (W - 22) + ' 30', fill: 'none', stroke: '#1f2a30', 'stroke-width': 1.5 }), h('text', { x: W - 28, y: 66, 'text-anchor': 'middle' }, 'N'),
       h('path', { d: 'M14 ' + (H - 20) + 'v6h' + (bar * k).toFixed(1) + 'v-6', fill: 'none', stroke: '#1f2a30' }), h('text', { x: 22 + bar * k, y: H - 12 }, bar + ' m'));
-    return kids;
+    if (piles.length) kids.push(h('rect', { x: 8, y: 8, width: on.length ? 128 : 60, height: 20, fill: '#fff', 'fill-opacity': 0.85 }), h('circle', { cx: 18, cy: 18, r: 5, fill: '#fbe3d6', stroke: '#c2571c', 'stroke-width': 1.1 }), h('text', { x: 28, y: 22 }, 'Pile'), on.length && h('circle', { cx: 66, cy: 18, r: 5, fill: '#fff', stroke: '#2b3a8c', 'stroke-width': 1.5 }), on.length && h('text', { x: 76, y: 22 }, 'Borehole'));
+    return { kids, named, inView: inView.length };
   }
   // Horizontal positions in pixels. To scale unless coordinates are missing or coincide.
   function layout(rows, spacing) {
@@ -1336,19 +1581,77 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
   // A file that opens on its own needs the text colour that the page style sheet gives here.
   function svgText(svg) { const c = svg.cloneNode(true); c.setAttribute('xmlns', 'http://www.w3.org/2000/svg'); c.prepend(A.h('style', {}, 'text{fill:#56636a}')); return new XMLSerializer().serializeToString(c).replace('<style xmlns="http://www.w3.org/1999/xhtml">', '<style>'); }
 
+  // Remembers how far each part beside the plan is scrolled, so a redraw does not send it back to the top
+  const scrolled = {}, hold = (el, key) => { el.setAttribute('data-hold', key); Promise.resolve().then(() => { el.scrollTop = scrolled[key] || 0; }); return el; };
+  let toEnd = false; const noteScroll = () => { document.querySelectorAll('[data-hold]').forEach(el => { scrolled[el.getAttribute('data-hold')] = toEnd && el.getAttribute('data-hold') !== 'holes' ? 1e7 : el.scrollTop; }); toEnd = false; };
+  let chosen = new Set(), boxMode = false, draft = { into: 'new', name: '', bh: '', id: '' };
+  // The bar under the plan: what is selected, and the group to make of it
+  function selectionBar(P, bar, repaint) {
+    const h = A.h, list = pileList(P).filter(q => q.ok && chosen.has(q.row));
+    if (!P.pilePlan.show || !pileList(P).some(q => q.ok)) { bar.replaceChildren(); return; }
+    if (!list.length) { bar.replaceChildren(h('p', { class: 'msg muted' }, 'Click piles to select them for a pile group. To take many at once, turn on Box select, or hold Shift, and drag.')); return; }
+    if (draft.into !== 'new' && !P.groups[Number(draft.into)]) draft.into = 'new'; if (draft.bh && !P.boreholes.some(b => same(idOf(b), draft.bh))) draft.bh = '';
+    const fresh = draft.into === 'new', near = nearest(P, list), noId = list.filter(q => !q.id), at = grouped(P), clear = () => { chosen.clear(); draft = { into: 'new', name: '', bh: '', id: '' }; };
+    const name = A.textIn(draft, 'name', 'New group name'); name.placeholder = nextName(P);
+    const id = A.textIn(draft, 'id', 'Pile ID for the group'); id.setAttribute('list', 'plan-id');
+    const make = async () => {
+      const move = list.filter(q => at.has(upper(q.name)) && String(at.get(upper(q.name))) !== String(draft.into)), was = [...new Set(move.map(q => groupName(P.groups[at.get(upper(q.name))], at.get(upper(q.name)))))];
+      if (move.length && !await PLAsk.ask({ title: 'Move ' + (move.length === 1 ? 'pile ' + move[0].name : move.length + ' piles') + ' from ' + was.join(', ') + '?', text: 'A pile can be in one group only. ' + (move.length === 1 ? 'It is' : 'They are') + ' taken out of ' + was.join(', ') + ' and put in this group.', ok: 'Move piles' })) return;
+      let i; try { i = groupFrom(P, list, draft); } catch (e) { A.toast(e.message); return; }
+      const g = P.groups[i], r = PL.runGroup(P, g); clear(); A.changed(); A.draw();
+      A.toast(groupName(g, i) + (fresh ? ' made with ' : ' now has ') + PL.groupRows(g).length + ' piles' + (g.bh ? ' at ' + g.bh : '') + '. ' + (r.status === 'error' ? 'Check input: ' + r.message : 'Block check: ' + { pass: 'pass', target: 'above target UR', fail: 'fail' }[r.status] + '.'));
+    };
+    bar.replaceChildren(h('div', { class: 'selbar' }, h('strong', { role: 'status' }, list.length + (list.length === 1 ? ' pile' : ' piles') + ' selected'),
+      h('label', { class: 'inline' }, 'Into', A.select(draft, 'into', [['new', 'New group'], ...P.groups.map((g, i) => [String(i), groupName(g, i)])], 'Group for the selected piles', () => selectionBar(P, bar, repaint))),
+      fresh && h('label', { class: 'inline' }, 'Name', name), fresh && h('label', { class: 'inline' }, 'Borehole', A.select(draft, 'bh', [['', near ? 'Nearest: ' + near.id + ' (' + near.dist.toFixed(0) + ' m)' : 'Choose later'], ...P.boreholes.filter(idOf).map(b => idOf(b))], 'Borehole for the group')),
+      noId.length > 0 && h('label', { class: 'inline' }, 'Pile ID' + (noId.length < list.length ? ' for ' + noId.length + ' without one' : ''), id),
+      h('datalist', { id: 'plan-id' }, [...new Set(P.piles.map(p => p.id).filter(Boolean))].map(v => h('option', { value: v }))),
+      h('button', { class: 'primary', onclick: make }, fresh ? 'Make group' : 'Add to group'), h('button', { class: 'quiet', onclick: () => { clear(); repaint(); selectionBar(P, bar, repaint); } }, 'Clear selection')));
+  }
+  function pilePart(P) {
+    const h = A.h, pp = P.pilePlan, count = h('span', { class: 'muted', role: 'status' }), notes = h('div');
+    if (!pp.piles.length) for (let i = 0; i < 3; i++) pp.piles.push(PL.newPlanPile());
+    const redo = () => { view = null; A.changed(); A.draw(); };
+    const row = (q, i) => h('tr', {}, h('td', { class: 'muted num' }, i + 1), PCOLS.map(([k, label, text], j) => {
+      const e = text ? A.textIn(q, k, label + ' row ' + (i + 1)) : A.numIn(q, k, label + ' row ' + (i + 1));
+      e.addEventListener('paste', x => { const t = (x.clipboardData || window.clipboardData).getData('text'); if (!/[\t\n]/.test(t.trim())) return; x.preventDefault(); const c = placeTable(pp.piles, PL.newPlanPile, PCOLS, i, j, t); redo(); A.toast(c + ' pile' + (c === 1 ? '' : 's') + ' pasted. Check them against your piling plan.'); });
+      return h('td', {}, e);
+    }), h('td', {}, h('button', { class: 'quiet', 'aria-label': 'Remove pile row ' + (i + 1), title: 'Remove pile', onclick: () => { pp.piles.splice(i, 1); A.changed(); A.draw(); } }, '\u00d7')));
+    const refresh = () => {
+      const list = pileList(P); count.textContent = list.length ? list.filter(q => q.ok).length + ' of ' + list.length + ' piles have a position' : '';
+      notes.replaceChildren(...pileNotes(P).map(x => h('div', { class: 'box wrn' }, x.text + ' ', x.fix && h('button', { onclick: () => { x.fix(); redo(); } }, x.label))));
+    };
+    A.watch(refresh); refresh();
+    const table = [hold(h('div', { class: 'scroll pilelist' }, h('table', { class: 'edit' }, h('thead', {}, h('tr', {}, ['', ...PCOLS.map(c => c[1]), ''].map(t => h('th', {}, t)))), h('tbody', {}, pp.piles.map(row)))), 'list'),
+      h('div', { class: 'addpile' }, h('button', { onclick: () => { pp.piles.push(PL.newPlanPile()); toEnd = true; A.changed(); A.draw(); const r = document.querySelectorAll('.pilelist tbody tr'); if (r.length) r[r.length - 1].querySelector('input').focus({ preventScroll: true }); } }, 'Add pile'))];
+    const any = pp.piles.some(filled);
+    return hold(h('div', { class: 'pilecol' }, h('h3', {}, 'Piles on the plan'), h('div', { class: 'toolbar' },
+      h('label', { class: 'inline' }, A.check(pp, 'show', 'Show piles', A.draw), 'Show piles'), h('label', { class: 'inline' }, A.check(pp, 'names', 'Show pile names', A.draw), 'Show names'),
+      h('button', { class: 'quiet', disabled: !any, onclick: async () => { if (!await PLAsk.ask({ title: 'Clear the pile list?', text: 'All ' + pileList(P).length + ' piles are removed from the plan. Pile types, groups and results stay. This cannot be undone.', ok: 'Clear list', danger: true })) return; pp.piles = []; redo(); } }, 'Clear list')),
+      any ? null : h('p', { class: 'msg muted' }, 'Paste pile numbers and coordinates from Excel into the first cell. With a heading row, the columns can be in any order. Use metres, on the same grid as the boreholes. The pile ID or diameter is optional and draws the true size.'), notes, table, h('p', { class: 'msg' }, count)), 'piles');
+  }
+
   function screen(helpers) {
-    A = helpers; const h = A.h, P = A.project(), named = P.boreholes.filter(idOf), panel = (...k) => h('section', { class: 'panel' }, ...k);
-    if (!named.length) return panel(h('h2', {}, 'BH Plan'), h('p', {}, 'Add boreholes first. Those with an easting and northing then appear on the plan.'));
+    A = helpers; noteScroll(); const h = A.h, P = A.project(), named = P.boreholes.filter(idOf), panel = (...k) => h('section', { class: 'panel' }, ...k);
+    if (!named.length && !P.pilePlan.piles.some(filled)) return [panel(h('h2', {}, 'BH Plan'), h('p', {}, 'Add boreholes first. Those with an easting and northing then appear on the plan. Piles can be added below.'), pilePart(P))];
     const s = settings(P), order = inSection(P), away = s.order.filter(id => !order.includes(id)), put = o => { s.order = o; A.changed(); A.draw(); }, keep = o => put([...o, ...away]), toggle = id => keep(order.some(x => same(x, id)) ? order.filter(x => !same(x, id)) : [...order, id]);
-    const rows = section(P), map = planBox(P, toggle), plan = map && map.svg, sec = sectionSvg(P, rows), lost = named.filter(b => !located(b));
+    const rows = section(P), sec = sectionSvg(P, rows), lost = named.filter(b => !located(b));
     const byE = named.filter(b => located(b) && !hidden(b)).sort((a, b) => n(a.e) - n(b.e)).map(idOf), move = (i, d) => { const o = order.slice(); [o[i], o[i + d]] = [o[i + d], o[i]]; keep(o); };
     const num = v => h('td', { class: 'num' }, v), dash = v => isNum(v) ? A.fix(v, 2) : '-', piles = P.piles.filter(p => p.use && p.id);
+    // Drawn again when a pile is edited, without touching the cell being typed in
+    let plan = null; const host = h('div', { class: 'map' }), saveBtn = h('button', { style: 'margin-left:auto', onclick: () => A.download(A.fileName('_plan.svg'), svgText(plan), 'image/svg+xml') }, 'Save plan (SVG)');
+    const bar = h('div'); let repaint = () => {}; chosen.forEach(r => { if (!P.pilePlan.piles.includes(r)) chosen.delete(r); }); if (!chosen.size) draft = { into: 'new', name: '', bh: '', id: '' };
+    const show = () => selectionBar(P, bar, () => repaint()), pick = { sel: chosen, get box() { return boxMode; }, set box(v) { boxMode = v; }, take(l) { l.forEach(q => { if (!chosen.delete(q.row)) chosen.add(q.row); }); show(); }, add(l) { l.forEach(q => chosen.add(q.row)); show(); } };
+    show();
+    const build = () => { const m = planBox(P, toggle, pick); repaint = m ? m.paint : () => {}; plan = m && m.svg; saveBtn.disabled = !plan; host.replaceChildren(...(m ? [m.tools, m.svg] : [h('p', {}, named.some(located) ? 'All boreholes are hidden. Tick the ones to show.' : 'No borehole has both an easting and a northing yet. Enter them on the Boreholes screen.')])); };
+    A.watch(build); build();
     return [
-      panel(h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0' }, 'Borehole plan'), plan && h('button', { style: 'margin-left:auto', onclick: () => A.download(A.fileName('_plan.svg'), svgText(plan), 'image/svg+xml') }, 'Save plan (SVG)')),
+      panel(h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0' }, 'Borehole and pile plan'), saveBtn),
         h('p', { class: 'muted' }, 'Select boreholes in the order they should appear in the section. Select one again to take it out. Scroll the mouse wheel to zoom and drag to move the plan.'),
-        h('div', { class: 'planview' }, plan ? h('div', { class: 'map' }, map.tools, plan) : h('p', {}, named.some(located) ? 'All boreholes are hidden. Tick the ones to show.' : 'No borehole has both an easting and a northing yet. Enter them on the Boreholes screen.'),
-          h('div', {}, h('h3', { style: 'margin-top:0' }, 'Boreholes shown'), showList(A, A.draw), h('h3', {}, 'Section line'), away.length ? h('p', { class: 'msg muted' }, 'Hidden, so left out of the section: ' + away.join(', ') + '.') : null, h('div', { class: 'toolbar' }, h('button', { disabled: !byE.length, onclick: () => put(byE) }, 'Add all, west to east'), h('button', { disabled: order.length < 2, onclick: () => keep(order.slice().reverse()) }, 'Reverse'), h('button', { disabled: !s.order.length, onclick: () => put([]) }, 'Clear')),
-            lost.length ? h('div', { class: 'box wrn' }, 'Not on the plan, coordinates missing:', h('div', { class: 'toolbar', style: 'margin:6px 0 0' }, lost.map(b => h('button', { 'aria-pressed': s.order.some(x => same(x, idOf(b))), class: s.order.some(x => same(x, idOf(b))) ? 'on' : '', onclick: () => toggle(idOf(b)) }, idOf(b))))) : null))),
+        h('div', { class: 'planview' }, host,
+          h('div', { class: 'planside' }, h('div', { class: 'sidein' }, bar, hold(h('div', { class: 'sidebody' }, hold(h('div', {}, h('h3', {}, 'Boreholes shown'), showList(A, A.draw), h('h3', {}, 'Section line'), away.length ? h('p', { class: 'msg muted' }, 'Hidden, so left out of the section: ' + away.join(', ') + '.') : null, h('div', { class: 'toolbar' }, h('button', { disabled: !byE.length, onclick: () => put(byE) }, 'Add all, west to east'), h('button', { disabled: order.length < 2, onclick: () => keep(order.slice().reverse()) }, 'Reverse'), h('button', { disabled: !s.order.length, onclick: () => put([]) }, 'Clear')),
+            P.groups.length ? [h('h3', {}, 'Pile groups'), h('div', { class: 'toolbar' }, P.groups.map((g, i) => h('button', { title: 'Open on the Pile groups page', onclick: () => A.openGroup(i) }, groupName(g, i) + ' (' + PL.groupRows(g).length + ')')))] : null,
+            lost.length ? h('div', { class: 'box wrn' }, 'Not on the plan, coordinates missing:', h('div', { class: 'toolbar', style: 'margin:6px 0 0' }, lost.map(b => h('button', { 'aria-pressed': s.order.some(x => same(x, idOf(b))), class: s.order.some(x => same(x, idOf(b))) ? 'on' : '', onclick: () => toggle(idOf(b)) }, idOf(b))))) : null), 'holes'), pilePart(P)), 'side'))))),
       panel(h('div', { class: 'toolbar' }, h('h2', { style: 'margin:0' }, 'Section'),
         h('label', { class: 'inline' }, 'Pile type ', A.select(s, 'pile', piles.length ? piles.map(p => p.id) : [['', 'None']], 'Pile type', A.draw)), h('label', { class: 'inline' }, 'Spacing ', A.select(s, 'spacing', [['scale', 'To scale'], ['equal', 'Equal']], 'Spacing', A.draw)),
         sec && h('button', { style: 'margin-left:auto', onclick: () => A.download(A.fileName('_section.svg'), svgText(sec.svg), 'image/svg+xml') }, 'Save section (SVG)')),
@@ -1358,7 +1661,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
               h('td', {}, h('button', { class: 'quiet', disabled: !i, 'aria-label': 'Move ' + idOf(r.b) + ' earlier', onclick: () => move(i, -1) }, 'Earlier'), h('button', { class: 'quiet', disabled: i === rows.length - 1, 'aria-label': 'Move ' + idOf(r.b) + ' later', onclick: () => move(i, 1) }, 'Later'), h('button', { class: 'quiet', 'aria-label': 'Remove ' + idOf(r.b), onclick: () => toggle(idOf(r.b)) }, 'Remove')))))))])
     ];
   }
-  window.PLPlan = { screen, showList, refit() { view = null; }, section, route, column, settings, layout, placeNames, sptSteps, fitView, zoomView, panView };
+  window.PLPlan = { screen, groupFrom, planChanges, grouped, nearest, nextName, HEADS, placeTable, pileList, pileNotes, sizeOf, showList, refit() { view = null; }, section, route, column, settings, layout, placeNames, sptSteps, fitView, zoomView, panView };
 })();
 </script>
 <script>
@@ -1373,7 +1676,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
 
   // Results are kept until the case or anything in the project behind it changes.
   function results(P) {
-    const key = JSON.stringify(Object.assign({}, P, { cases: 0, piles: 0, info: 0, section: 0 })), next = new Map();
+    const key = JSON.stringify(Object.assign({}, P, { cases: 0, groups: 0, pilePlan: 0, piles: 0, info: 0, section: 0 })), next = new Map();
     if (key !== soil) { soil = key; seen = new Map(); }
     const out = P.cases.map(c => { if (empty(c)) return null; const k = JSON.stringify(c), r = seen.get(k) || PL.runCheck(P, c); next.set(k, r); return r; });
     seen = next; return out;
@@ -1464,6 +1767,139 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
       h('h3', {}, 'Basis'), h('ul', {}, A.basis(classPiles(P)).concat(NOTE).map(x => h('li', {}, A.basisText(x)))), ...(rows.some(r => r[last]) ? [h('h3', {}, 'Remarks'), h('ul', {}, rows.filter(r => r[last]).map(r => h('li', {}, 'No. ' + r[0] + (r[1] ? ', ' + r[1] : '') + ' (' + r[2] + ' / ' + r[3] + '): ', A.T(r[last]))))] : []));
   }
   window.PLCheck = { screen, results, place, exportRows, csvText, buildReport, HEAD, reset() { at = null; only = 'all'; } };
+})();
+</script>
+<script>
+/* Pile groups page: block failure of a group compared with its piles acting individually. The calculation is PL.runGroup in engine.js. */
+(function () {
+  'use strict';
+  let A = null, at = 0, soil = '', seen = new Map(), grid = { nx: 2, ny: 2, sx: '', sy: '', id: '' };
+  const COLS = [['ref', 'Pile no.', 1, PLPlan.HEADS.ref], ['id', 'Pile ID', 1, PLPlan.HEADS.id], ['x', 'X or easting (m)', 0, PLPlan.HEADS.e], ['y', 'Y or northing (m)', 0, PLPlan.HEADS.n], ['length', 'Length (m)', 0, /length/i]];
+  const STATUS = { pass: 'Pass', target: 'Above target UR', fail: 'Fail', error: 'Check input' }, TONE = { pass: 'okt', target: 'wrn', fail: 'err', error: 'err' };
+  const urText = v => v >= 1e5 ? 'no resistance' : v.toFixed(3);
+  const empty = g => !PL.groupRows(g).length && ['name', 'bh', 'col', 'b', 'l', 'wl', 'c1', 'c2'].every(k => PL.isBlank(g[k]));
+  const nameOf = (g, i) => PL.isBlank(g.name) ? 'Group ' + (i + 1) : String(g.name);
+  const shapeText = s => s.kind === 'outline' ? 'outline around the piles' : fix(s.B) + ' x ' + fix(s.L) + ' m' + (s.kind === 'entered' ? ' (entered)' : '');
+  const fix = (v, d) => A.fix(v, d === undefined ? 2 : d);
+
+  // Results are kept until the group or anything in the project behind it changes.
+  function results(P) {
+    const key = JSON.stringify(Object.assign({}, P, { cases: 0, groups: 0, pilePlan: 0, info: 0, section: 0 })), next = new Map();
+    if (key !== soil) { soil = key; seen = new Map(); }
+    const out = P.groups.map(g => { if (empty(g)) return null; const k = JSON.stringify(g), r = seen.get(k) || PL.runGroup(P, g); next.set(k, r); return r; });
+    seen = next; return out;
+  }
+  const place = (g, row, col, text) => PLPlan.placeTable(g.piles, PL.newGroupPile, COLS, row, col, text);
+
+  // ---------- drawing ----------
+  function sketch(r) {
+    const h = A.h, s = r && r.shape, on = r ? r.piles.filter(q => Number.isFinite(q.x) && Number.isFinite(q.y)) : [];
+    if (!on.length || !s) return h('p', { class: 'muted' }, s ? 'Enter pile positions to see the group in plan.' : 'The plan appears once the piles have positions.');
+    const pts = (s.points || []).concat(on.flatMap(q => [[q.x - q.d / 2, q.y - q.d / 2], [q.x + q.d / 2, q.y + q.d / 2]])), xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+    const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), W = 400, M = 22, k = Math.min((W - 2 * M) / (x1 - x0), 420 / (y1 - y0)), H = (y1 - y0) * k + 2 * M, off = (W - (x1 - x0) * k) / 2;
+    const X = v => off + (v - x0) * k, Y = v => M + (y1 - v) * k, small = on.some(q => q.d * k < 26);
+    return h('svg', { viewBox: '0 0 ' + W + ' ' + H.toFixed(1), role: 'img', 'aria-label': 'Plan of the group: ' + on.length + ' piles, block ' + shapeText(s), style: 'max-height:440px' },
+      s.points && h('path', { d: 'M' + s.points.map(p => X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('L') + 'Z', fill: '#f4723014', stroke: '#c2571c', 'stroke-width': 1.6, 'stroke-dasharray': '6 4' }),
+      on.map(q => h('g', {}, h('title', {}, 'Pile ' + q.name + ', ' + q.id + (q.L ? ', ' + fix(q.L) + ' m' : '')), h('circle', { cx: X(q.x), cy: Y(q.y), r: q.d / 2 * k, fill: q.over ? '#f4c7c3' : '#dfe5ea', stroke: q.over ? '#b3261e' : '#56636a', 'stroke-width': 1.3 }),
+        small ? null : h('text', { x: X(q.x), y: Y(q.y) + 4, 'text-anchor': 'middle', style: 'fill:#1b2126' }, q.name))));
+  }
+
+  // ---------- result of one group ----------
+  function verdict(r) {
+    const { h, T } = A, num = v => h('td', { class: 'num' }, v), kn = v => A.fix(v, 0), s = r.shape, c = r.cases, b = r.result, n = r.piles.length;
+    const single = r.over ? r.over + ' of ' + n + ' fail on their own' : r.high ? r.high + ' of ' + n + ' above target UR on their own' : 'All ' + n + ' piles pass on their own';
+    const row = (label, x, y, o) => h('tr', o || {}, h('td', {}, T(label)), num(x), num(y)), mark = (k, w) => h('span', { class: c[k].ur[w] > 1 + 1e-9 ? 'err' : c[k].ur[w] > c[k].target + 1e-9 ? 'wrn' : '' }, urText(c[k].ur[w]));
+    return [
+      h('div', { class: 'verdict-line' }, h('span', { class: 'huge ' + TONE[r.status] }, urText(r.governs.UR)), h('div', {}, h('strong', { class: TONE[r.status] }, STATUS[r.status].toUpperCase()), h('div', { class: 'muted' }, T('Highest group UR, ' + r.governs.name + ', target ' + r.governs.target + '. Lower resistance: ' + (r.governs.lower === 'block' ? 'block failure' : 'individual piles') + '.')))),
+      h('div', { class: 'scroll' }, h('table', { class: 'groupcmp' }, h('thead', {}, h('tr', {}, h('th', {}, ''), h('th', { class: 'num' }, 'Block'), h('th', { class: 'num' }, 'Individual piles, total of ' + n))),
+        h('tbody', {}, row('Qs (kN)', kn(b.Qs), kn(r.sum.Qs)), row('Qb (kN)', kn(b.Qb), kn(r.sum.Qb)), row('NSF (kN)', kn(b.NSF), kn(r.sum.NSF)),
+          c.map((q, k) => [row('Rc ' + q.name.replace('Compression ', '') + ' (kN)', kn(q.R.block), kn(q.R.piles)), row('UR ' + q.name.replace('Compression ', '') + ', load ' + kn(q.load) + ' kN, target ' + q.target, mark(k, 'block'), mark(k, 'piles'), { class: 'urrow' })])))),
+      h('p', { class: 'msg ' + (r.over ? 'err' : r.high ? 'wrn' : 'muted') }, single + '.'),
+      h('p', { class: 'msg muted' }, T('Block: ' + shapeText(s) + ', perimeter ' + fix(s.perimeter) + ' m, area ' + fix(s.area) + ' m2, from COL ' + fix(r.col) + ' to RL ' + fix(r.toe) + ' (' + fix(r.D) + ' m).' + (r.spacing ? ' Closest piles: ' + r.spacing.a + ' and ' + r.spacing.b + ', ' + fix(r.spacing.s) + ' m apart (' + fix(r.spacing.ratio) + ' x diameter).' : ''))),
+      A.box('wrn', r.warnings),
+      h('details', {}, h('summary', {}, 'Layers along the block sides'), h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, ['From RL', 'To RL', 'Grade', 'N', 'fs (kPa)', 'Counted (m)', 'Qs (kN)', 'NSF (kPa)', 'NSF (kN)'].map((x, i) => h('th', { class: i === 2 ? '' : 'num' }, T(x))))),
+        h('tbody', {}, b.rows.map(x => { const l = x.layer; return h('tr', { class: l.assumed ? 'assumed' : '' }, num(fix(l.top)), num(fix(l.top - x.length)), h('td', {}, l.grade + (l.assumed ? ' (assumed)' : '')), num(l.nLogged + (l.capped ? ' (' + l.n + ')' : '')), num(l.nsf ? '-' : A.fix(l.fs, 1)), num(fix(x.eligible)), num(l.nsf ? '-' : kn(x.qs)), num(l.nsf ? A.fix(l.nsfUnit, 1) : '-'), num(l.nsf ? kn(x.nsf) : '-')); })))),
+        h('p', { class: 'msg muted' }, T('Base value qb at the toe: ' + kn(b.qb) + ' kPa, ' + b.toeLayer.grade + '.')))
+    ];
+  }
+
+  // ---------- page ----------
+  function screen(helpers) {
+    A = helpers; const { h, T } = A, P = A.project(), head = h('h2', { style: 'margin:0' }, 'Pile groups');
+    if (!P.boreholes.length) return h('section', { class: 'panel' }, head, h('p', {}, 'Add boreholes first. Groups of piles can then be checked here for block failure.'), h('button', { class: 'primary', onclick: () => A.go('boreholes') }, 'Go to boreholes'));
+    const add = () => { P.groups.push(PL.newGroup()); at = P.groups.length - 1; A.changed(); A.draw(); };
+    if (!P.groups.length) return h('section', { class: 'panel' }, head, h('p', {}, 'Checks a group of piles and the soil between them as one block, and compares it with the piles acting individually. The lower resistance is used (SS EN 1997-1 cl. 7.6.2.1).'), h('p', {}, 'Select piles on BH Plan to make a group from them, or add a group here and type its piles.'), h('div', { class: 'toolbar' }, h('button', { class: 'primary', onclick: () => A.go('plan') }, 'Select on BH Plan'), h('button', { onclick: add }, 'Add group')));
+    at = Math.min(Math.max(at, 0), P.groups.length - 1); const g = P.groups[at], ids = [...new Set(P.piles.map(p => p.id).filter(Boolean))];
+    if (!g.piles.length) g.piles.push(PL.newGroupPile(), PL.newGroupPile());
+    if (!grid.id && ids.length) grid.id = ids[0];
+    const list = P.groups.map((x, i) => { const n = h('span'), f = h('span', { class: 'msg' }); return { n, f, el: h('button', { 'aria-current': i === at, onclick: () => { at = i; A.draw(); } }, n, f) }; });
+    const put = (o, k, l) => { const e = A.numIn(o, k, l); return e; };
+    const top = { col: put(g, 'col', 'Group COL RL'), b: put(g, 'b', 'Block B'), l: put(g, 'l', 'Block L'), wl: put(g, 'wl', 'Group working load'), c1: put(g, 'c1', 'Group DA1-1 load'), c2: put(g, 'c2', 'Group DA1-2 load') };
+    const rows = g.piles.map((q, i) => {
+      const inputs = {}, note = h('td', { class: 'msg' });
+      const cells = COLS.map(([k, label, text], j) => { const e = inputs[k] = text ? A.textIn(q, k, label + ' row ' + (i + 1)) : A.numIn(q, k, label + ' row ' + (i + 1)); if (k === 'id') e.setAttribute('list', 'group-id');
+        e.addEventListener('paste', x => { const t = (x.clipboardData || window.clipboardData).getData('text'); if (!/[\t\n]/.test(t.trim())) return; x.preventDefault(); const n = place(g, i, j, t); A.changed(); A.draw(); A.toast(n + ' row' + (n === 1 ? '' : 's') + ' pasted. Check the values against your piling plan.'); });
+        return h('td', { style: 'min-width:' + ({ ref: 60, id: 100 }[k] || 84) + 'px' }, e); });
+      return { q, inputs, note, el: h('tr', {}, h('td', { class: 'muted num' }, i + 1), cells, note, h('td', {}, h('button', { class: 'quiet', 'aria-label': 'Remove pile ' + (i + 1), title: 'Remove pile', onclick: () => { g.piles.splice(i, 1); A.changed(); A.draw(); } }, '\u00d7'))) };
+    });
+    const out = h('div', { role: 'status' }), plan = h('div'), off = PLPlan.planChanges(P, g), few = a => a.slice(0, 6).join(', ') + (a.length > 6 ? ' and ' + (a.length - 6) + ' more' : '');
+    const planNote = [off.moved.length > 0 && h('div', { class: 'box wrn' }, 'Position or pile ID differs from the pile list on BH Plan: ' + few(off.moved) + '. ', h('button', { onclick: () => { off.update(); A.changed(); A.draw(); A.toast('Piles updated from the plan.'); } }, 'Update from plan')), off.gone.length > 0 && h('div', { class: 'box wrn' }, 'No longer in the pile list on BH Plan: ' + few(off.gone) + '.')];
+    const refresh = () => {
+      const all = results(P), r = all[at];
+      list.forEach((x, i) => { const q = all[i]; x.n.textContent = nameOf(P.groups[i], i); x.f.className = 'msg ' + (q ? TONE[q.status] : 'muted'); x.f.textContent = q ? ' - ' + { pass: 'pass', target: 'above target', fail: 'fail', error: 'check' }[q.status] : ''; });
+      const done = r && r.status !== 'error', s = r && r.shape;
+      top.col.placeholder = done ? r.col : ''; ['wl', 'c1', 'c2'].forEach(k => { top[k].placeholder = done ? r.loads[k] : ''; }); top.b.placeholder = s ? s.B.toFixed(2) : ''; top.l.placeholder = s ? s.L.toFixed(2) : '';
+      rows.forEach(x => { const q = r && r.piles.find(z => z.row === x.q), e = q && q.result; x.inputs.length.placeholder = q && q.L ? q.L.toFixed(1) : ''; x.inputs.ref.placeholder = q ? q.name : '';
+        const u = e && PL.CASES.filter(c => e.share[c.key] !== undefined).reduce((a, b) => e.share[b.key] > e.share[a.key] ? b : a); x.note.className = 'msg ' + (!e ? '' : q.over ? 'err' : q.pass ? 'okt' : 'wrn'); x.note.textContent = !e ? '' : /^(Founding|Rock)/.test(e.governing) ? e.governing + ' not met' : urText(e.util[u.key]); });
+      out.replaceChildren(...(!r ? [h('p', { class: 'muted' }, 'Enter the borehole and the piles to see the result.')] : !done ? [h('div', { class: 'box err' }, T('Check input: ' + r.message))] : verdict(r)).flat(9).filter(Boolean));
+      plan.replaceChildren(sketch(r));
+    };
+    const fill = async () => {
+      let made; try { made = PL.gridPiles(grid.id, grid.nx, grid.ny, grid.sx, grid.sy); } catch (e) { A.toast(e.message); return; }
+      if (PL.groupRows(g).length && !await PLAsk.ask({ title: 'Replace the piles of ' + nameOf(g, at) + '?', text: 'The ' + PL.groupRows(g).length + ' piles listed are replaced by a grid of ' + made.length + '.', ok: 'Replace piles' })) return;
+      g.piles = made; A.changed(); A.draw();
+    };
+    A.watch(refresh); refresh();
+    const lab = (t, e) => h('label', {}, T(t), e), cols = ['', ...COLS.map(c => c[1]), 'UR on its own', ''];
+    return h('div', { class: 'bhl groups' },
+      h('section', { class: 'panel list' }, h('h2', {}, 'Pile groups'), list.map(x => x.el), h('button', { onclick: add, style: 'border-color:var(--line);text-align:center' }, 'Add group'),
+        h('div', { class: 'stack' }, h('button', { onclick: () => A.download(A.fileName('_groups.csv'), csvText(A), 'text/csv') }, 'Export CSV'), h('button', { onclick: () => { buildReport(A); window.print(); } }, 'Print report'))),
+      h('div', {}, A.box('err', PL.settingsProblems(P)),
+        h('section', { class: 'panel' }, h('div', { class: 'toolbar' }, head, h('button', { class: 'quiet', style: 'margin-left:auto', onclick: () => { const c = JSON.parse(JSON.stringify(g)); c.name = nameOf(g, at) + ' copy'; c.piles.forEach(r => { delete r.plan; }); P.groups.splice(at + 1, 0, c); at++; A.changed(); A.draw(); } }, 'Copy group'), h('button', { class: 'quiet', onclick: async () => { if (!empty(g) && !await PLAsk.ask({ title: 'Delete ' + nameOf(g, at) + '?', text: 'Its piles and loads are removed. Boreholes and pile types stay. This cannot be undone.', ok: 'Delete group', danger: true })) return; P.groups.splice(at, 1); A.changed(); A.draw(); } }, 'Delete group')),
+          h('div', { class: 'heads' }, lab('Group name', A.textIn(g, 'name', 'Group name')), lab('Borehole', A.select(g, 'bh', P.boreholes.filter(b => b.id).map(b => b.id), 'Borehole of the group')), lab('COL RL (mSHD)', top.col), lab('Block B (m)', top.b), lab('Block L (m)', top.l), lab('Working load (kN)', top.wl), lab('DA1-1 load (kN)', top.c1), lab('DA1-2 load (kN)', top.c2)),
+          h('p', { class: 'muted' }, 'Grey values are used where a cell is blank: COL from the pile type or borehole, B and L from the pile positions, loads from the piles together, and each length from the design at this borehole.'),
+          h('details', { open: !PL.groupRows(g).length }, h('summary', {}, 'Fill in a regular grid'), h('div', { class: 'heads', style: 'margin-top:8px' }, lab('Pile ID', (() => { const e = A.textIn(grid, 'id', 'Grid pile ID'); e.setAttribute('list', 'group-id'); return e; })()), lab('Piles along X', put(grid, 'nx', 'Piles along X')), lab('Piles along Y', put(grid, 'ny', 'Piles along Y')), lab('Spacing along X (m)', put(grid, 'sx', 'Spacing along X')), lab('Spacing along Y (m)', put(grid, 'sy', 'Spacing along Y'))), h('button', { onclick: fill }, 'Fill in piles')),
+          planNote, h('datalist', { id: 'group-id' }, ids.map(v => h('option', { value: v }))),
+          h('div', { class: 'scroll', style: 'margin-top:10px' }, h('table', { class: 'edit' }, h('thead', {}, h('tr', {}, cols.map(t => h('th', {}, t)))), h('tbody', {}, rows.map(r => r.el)))),
+          h('button', { style: 'margin-top:8px', onclick: () => { g.piles.push(PL.newGroupPile(g.piles.length ? g.piles[g.piles.length - 1].id : '')); A.changed(); A.draw(); } }, 'Add pile')),
+        h('section', { class: 'panel' }, h('h2', {}, 'Block check'), out, h('p', { class: 'msg muted' }, T(NOTES.join(' '))))),
+      h('section', { class: 'panel' }, h('h2', {}, 'Plan'), plan, h('p', { class: 'msg muted' }, 'Dashed line: block. Red pile: fails on its own.')));
+  }
+  const NOTES = ['The group resistance is the lower of the block and the sum of the individual piles (SS EN 1997-1 cl. 7.6.2.1).', 'The block is one large pile: perimeter x fs of each layer, and qb at toe level x plan area, with the same factors and target UR as the piles.', 'NSF on the block acts on its sides only.', 'Weaker soil below the toe, settlement, and tension on the group are not checked. Pile shaft factors do not reduce the block.'];
+
+  // ---------- export ----------
+  const HEAD = ['Group', 'Borehole', 'Piles', 'Result', 'COL RL (mSHD)', 'Block toe RL (mSHD)', 'Block', 'Perimeter (m)', 'Area (m2)', 'Closest spacing (x dia.)', 'Working load (kN)', 'DA1-1 load (kN)', 'DA1-2 load (kN)', 'Block Qs (kN)', 'Block Qb (kN)', 'Block NSF (kN)', 'Block Rc DA1-1 (kN)', 'Block Rc DA1-2 (kN)', 'Piles Rc DA1-1 (kN)', 'Piles Rc DA1-2 (kN)', 'Lower', 'UR DA1-1', 'UR DA1-2', 'Piles not passing', 'Remarks'];
+  const PILE_HEAD = ['Group', 'Pile', 'Pile ID', 'X (m)', 'Y (m)', 'COL RL (mSHD)', 'Length (m)', 'Length from', 'Toe RL (mSHD)', 'Rc DA1-1 (kN)', 'Rc DA1-2 (kN)', 'Governing', 'Result'];
+  function exportRows(P) {
+    return results(P).map((r, i) => {
+      if (!r) return null; const name = nameOf(P.groups[i], i), k = v => v.toFixed(0);
+      if (r.status === 'error') return [name, r.bh, r.piles.length || '', STATUS.error, ...HEAD.slice(4, -1).map(() => ''), r.message];
+      const [a, b] = r.cases, s = r.shape;
+      return [name, r.bh, r.piles.length, STATUS[r.status], r.col, r.toe.toFixed(3), shapeText(s), s.perimeter.toFixed(2), s.area.toFixed(2), r.spacing ? r.spacing.ratio.toFixed(2) : '', r.loads.wl, r.loads.c1, r.loads.c2, k(r.result.Qs), k(r.result.Qb), k(r.result.NSF), k(a.R.block), k(b.R.block), k(a.R.piles), k(b.R.piles), r.governs.lower === 'block' ? 'Block' : 'Individual piles', urText(a.UR), urText(b.UR), r.over + r.high, r.warnings.join(' ')];
+    }).filter(Boolean);
+  }
+  const pileRows = P => results(P).flatMap((r, i) => !r || r.status === 'error' ? [] : r.piles.map(q => [nameOf(P.groups[i], i), q.name, q.pile.canonical, Number.isFinite(q.x) ? q.x.toFixed(3) : '', Number.isFinite(q.y) ? q.y.toFixed(3) : '', q.col, q.L.toFixed(2), q.designed ? 'Design' : 'Entered', q.toe.toFixed(3), q.result.R.c1.toFixed(0), q.result.R.c2.toFixed(0), q.result.governing, q.over ? 'Fail' : q.pass ? 'Pass' : 'Above target UR']));
+  const basisPiles = P => results(P).filter(Boolean).flatMap(r => r.piles).map(q => P.piles.find(p => String(p.id).toUpperCase() === String(q.id).toUpperCase()) || { mode: 'stress', id: q.id }).map(p => Object.assign({}, p, { use: true })).filter((p, i, a) => a.findIndex(x => x.id === p.id) === i);
+  const basis = P => A.basis(basisPiles(P)).concat(NOTES);
+  function csvText(a) { A = a; const P = A.project(); return A.toCsv([['Site', P.info.site], ['Job no.', P.info.job], ['Designer', P.info.designer], ['App', 'Pile Length v' + PL.VERSION], ...basis(P).map(x => ['Basis', x]), [], HEAD, ...exportRows(P), [], PILE_HEAD, ...pileRows(P)]); }
+  function buildReport(a) {
+    A = a; const { h, T } = A, P = A.project(), rows = exportRows(P), last = HEAD.length - 1, table = (hd, rs) => h('table', {}, h('thead', {}, h('tr', {}, hd.map(x => h('th', {}, T(x))))), h('tbody', {}, rs.map(r => h('tr', {}, r.map(x => h('td', {}, x))))));
+    const plans = results(P).map((r, i) => r && r.shape && r.shape.points ? h('figure', {}, sketch(r), h('figcaption', {}, nameOf(P.groups[i], i))) : null).filter(Boolean);
+    document.getElementById('report').replaceChildren(h('h1', {}, 'Pile group block check'), h('p', {}, [P.info.site, P.info.job && 'Job ' + P.info.job, P.info.designer && 'Designer: ' + P.info.designer, new Date().toLocaleDateString('en-GB'), 'Pile Length v' + PL.VERSION].filter(Boolean).join(' | ')),
+      table(HEAD.slice(0, last), rows.map(r => r.slice(0, last))), h('div', { class: 'plans' }, plans), h('h3', {}, 'Piles'), table(PILE_HEAD, pileRows(P)),
+      h('h3', {}, 'Basis'), h('ul', {}, basis(P).map(x => h('li', {}, A.basisText(x)))), ...(rows.some(r => r[last]) ? [h('h3', {}, 'Remarks'), h('ul', {}, rows.filter(r => r[last]).map(r => h('li', {}, r[0] + ': ', T(r[last]))))] : []));
+  }
+  window.PLGroup = { screen, results, place, exportRows, pileRows, csvText, buildReport, HEAD, open(i) { at = i; }, reset() { at = 0; } };
 })();
 </script>
 <script>
@@ -3045,20 +3481,23 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
     PL.upgradeNsf(o.nsf, out);
     out.piles = o.piles.map(p => Object.assign(PL.newPile(), p));
     out.cases = (Array.isArray(o.cases) ? o.cases : []).map(c => Object.assign(PL.newCase(), c));
+    out.groups = (Array.isArray(o.groups) ? o.groups : []).map(g => Object.assign(PL.newGroup(), g, { piles: (Array.isArray(g.piles) ? g.piles : []).map(q => Object.assign(PL.newGroupPile(), q)) }));
+    const pp = o.pilePlan && typeof o.pilePlan === 'object' ? o.pilePlan : {};
+    out.pilePlan = { show: pp.show !== false, names: pp.names !== false, piles: (Array.isArray(pp.piles) ? pp.piles : []).map(q => Object.assign(PL.newPlanPile(), q)) };
     PL.upgradeDriven(o.driven, out);
     return out;
   }
   function pickFile(accept, fn) { const i = h('input', { type: 'file', accept, style: 'display:none', onchange: async () => { const f = i.files[0]; i.remove(); if (!f) return; try { await fn(f); } catch (e) { toast('Could not open ' + f.name + ': ' + e.message); } } }); document.body.append(i); i.click(); }
-  const hasWork = () => P.boreholes.length || P.piles.length || P.cases.length;
+  const hasWork = () => P.boreholes.length || P.piles.length || P.cases.length || P.groups.length || P.pilePlan.piles.some(q => ['ref', 'e', 'n', 'id'].some(k => !PL.isBlank(q[k])));
   const replaceOk = async (title, ok) => !hasWork() || PLAsk.ask({ title, text: 'The project now on screen is replaced. Cancel and use Save first if you need to keep it.', ok, danger: true });
-  const load = (p, n) => { P = p; bhAt = 0; picked = null; notices = n || []; PLCheck.reset(); save(); };
+  const load = (p, n) => { P = p; bhAt = 0; picked = null; notices = n || []; PLCheck.reset(); PLGroup.reset(); save(); };
 
   const logScreen = () => PLLogs.screen({ h, draw: () => { if (tab === 'logs') draw(); }, changed, toast, project: () => P, go: t => { tab = t; draw(); window.scrollTo(0, 0); } });
-  const planScreen = () => PLPlan.screen({ h, draw, changed, select, fix, strataColour, download, fileName, project: () => P });
-  const checkKit = { h, T, basisText, fix, box, textIn, numIn, changed, toast, download, fileName, basis, toCsv, detail, draw: () => draw(), watch: f => refreshers.push(f), project: () => P, go: t => { tab = t; draw(); window.scrollTo(0, 0); } };
+  const planScreen = () => PLPlan.screen({ h, draw, changed, select, textIn, numIn, check, toast, openGroup: i => { PLGroup.open(i); tab = 'groups'; draw(); window.scrollTo(0, 0); }, watch: f => refreshers.push(f), fix, strataColour, download, fileName, project: () => P });
+  const checkKit = { h, T, select, basisText, fix, box, textIn, numIn, changed, toast, download, fileName, basis, toCsv, detail, draw: () => draw(), watch: f => refreshers.push(f), project: () => P, go: t => { tab = t; draw(); window.scrollTo(0, 0); } };
   function draw() {
     const y = window.scrollY; refreshers = [];
-    const nav = [['project', 'Project'], ['logs', 'Log reader'], ['plan', 'BH Plan'], ['boreholes', 'Boreholes'], ['piles', 'Pile types'], ['results', 'Results'], ['check', 'Length check']];
+    const nav = [['project', 'Project'], ['logs', 'Log reader'], ['plan', 'BH Plan'], ['boreholes', 'Boreholes'], ['piles', 'Pile types'], ['results', 'Results'], ['check', 'Length check'], ['groups', 'Pile groups']];
     $('app').replaceChildren(
       h('header', { class: 'bar' }, h('h1', {}, 'Pile Length', h('small', {}, 'v' + PL.VERSION)), h('nav', {}, nav.map(([k, l]) => h('button', { 'aria-current': tab === k ? 'page' : null, onclick: () => { tab = k; draw(); window.scrollTo(0, 0); } }, l))),
         h('div', { class: 'actions' }, h('button', { onclick: async () => { if (await replaceOk('Start a new project?', 'Start new project')) { load(PL.newProject()); tab = 'project'; draw(); } } }, 'New'),
@@ -3066,7 +3505,7 @@ label.inline { display: flex; align-items: center; gap: 7px; white-space: nowrap
           h('button', { onclick: () => { download(fileName('.pile.json'), JSON.stringify(Object.assign({}, P, { appVersion: PL.VERSION }), null, 1), 'application/json'); toast('Project file saved to your downloads folder.'); } }, 'Save'),
           h('button', { onclick: async () => { if (await replaceOk('Import a workbook?', 'Choose a workbook')) pickFile('.xlsm,.xlsx', async f => { const r = await PLImport.importWorkbook(await f.arrayBuffer()); load(r.project, r.notes); tab = 'boreholes'; draw(); toast('Imported ' + r.project.boreholes.length + ' boreholes and ' + r.project.piles.length + ' pile types.'); }); } }, 'Import workbook'))),
       h('main', {}, notices.length ? h('div', { class: 'box info' }, h('strong', {}, 'Import notes'), h('ul', {}, notices.map(x => h('li', {}, T(x)))), h('button', { class: 'quiet', onclick: () => { notices = []; draw(); } }, 'Dismiss')) : '',
-        ...[{ project: projectScreen, logs: logScreen, boreholes: boreholeScreen, piles: pileScreen, results: resultsScreen, check: () => PLCheck.screen(checkKit), plan: planScreen }[tab]()].flat(9).filter(Boolean)));
+        ...[{ project: projectScreen, logs: logScreen, boreholes: boreholeScreen, piles: pileScreen, results: resultsScreen, check: () => PLCheck.screen(checkKit), groups: () => PLGroup.screen(checkKit), plan: planScreen }[tab]()].flat(9).filter(Boolean)));
     document.documentElement.style.setProperty('--bar', document.querySelector('header.bar').offsetHeight + 'px');
     window.scrollTo(0, y);
   }
